@@ -50,9 +50,13 @@
           <div id="class-error" class="form-error" role="alert"></div>
         </div>
         <div class="field">
-          <span class="lbl">Math level</span>
-          <div id="band-seg" class="seg-group" role="radiogroup" aria-label="Math level"></div>
-          <div id="band-note" class="note" hidden></div>
+          <span class="lbl">Grade</span>
+          <div id="band-seg" class="seg-group" role="radiogroup" aria-label="Grade"></div>
+        </div>
+        <div class="field" id="topic-field">
+          <label for="topic-sel">What to practice</label>
+          <select id="topic-sel"></select>
+          <div id="band-note" class="class-note" hidden></div>
         </div>
         <div class="field">
           <span class="lbl">Battlefield</span>
@@ -180,61 +184,95 @@
     <div class="modal-card card teacher" role="dialog" aria-modal="true" aria-labelledby="t-title">
       <div class="modal-head">
         <div>
-          <div class="eyebrow">Teacher Mode · Class Preview</div>
-          <h2 id="t-title">Live session</h2>
+          <div class="eyebrow">Teacher</div>
+          <h2 id="t-title">Your class</h2>
         </div>
         <button id="t-close" class="btn btn-paper btn-sm" type="button">Back to game</button>
       </div>
-      <div class="class-code">Class code <b id="t-code">——</b>
-        <button id="t-newcode" class="btn btn-paper btn-xs" type="button">New code</button>
-        <button id="t-copycode" class="btn btn-paper btn-xs" type="button">Copy</button>
-        <button id="t-switch" class="btn btn-paper btn-xs" type="button" hidden>Switch class</button>
-      </div>
-      <div id="t-class" class="t-class card-inset" hidden>
+
+      <div id="t-class" class="t-class" hidden>
         <div id="t-class-none">
-          <h3 class="t-h">Saved class</h3>
-          <p class="note">Create a class to save every student's progress. Students join with the class code (or a link) and a nickname. No emails or real names are needed. <b>Your class PIN is the teacher PIN you just entered.</b> Remember it: you need it to open the class on another day or device.</p>
-          <div class="t-class-row">
-            <button id="t-create" class="btn btn-felt btn-sm" type="button">Create class</button>
-            <span class="note">or open one:</span>
-            <input id="t-open-code" maxlength="7" placeholder="Class code" aria-label="Class code to open" spellcheck="false">
-            <input id="t-open-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Class PIN" aria-label="Class PIN (the PIN you used when you created the class)">
-            <button id="t-open" class="btn btn-paper btn-sm" type="button">Open</button>
+          <p class="note t-lead">A class lets every student save their progress and play the math you choose. Students only type a nickname and your class code. No emails or real names.</p>
+          <div class="t-choose">
+            <div class="t-choice card-inset">
+              <h3 class="t-h">New class</h3>
+              <p class="note">Your class PIN will be the teacher PIN you just typed. Write it down: you need it to open the class on another day or computer.</p>
+              <button id="t-create" class="btn btn-felt btn-sm" type="button">Create my class</button>
+            </div>
+            <div class="t-choice card-inset">
+              <h3 class="t-h">Open a class I made</h3>
+              <div class="t-class-row">
+                <input id="t-open-code" maxlength="8" placeholder="Class code" aria-label="Class code to open" autocapitalize="characters" spellcheck="false">
+                <input id="t-open-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Class PIN" aria-label="Class PIN (the PIN you used when you created the class)">
+                <button id="t-open" class="btn btn-paper btn-sm" type="button">Open</button>
+              </div>
+            </div>
           </div>
           <div id="t-class-error" class="form-error" role="alert"></div>
         </div>
+
         <div id="t-class-open" hidden>
-          <div class="t-share">
-            <p class="note">Students: open <b id="t-site">mathdefenders.vercel.app</b>, type a nickname and the class code <b id="t-code2"></b>. Or send them this link, which fills in the code for them:</p>
+          <div class="t-classbar">
+            <span>Class <b id="t-code2" class="t-bigcode"></b></span>
+            <button id="t-switch" class="btn btn-paper btn-xs" type="button">Open a different class</button>
+          </div>
+
+          <section class="t-step card-inset">
+            <h3 class="t-h"><span class="t-num">1</span> Choose the math for your class</h3>
+            <div class="field">
+              <span class="lbl">Grade</span>
+              <div id="t-grade-seg" class="seg-group" role="radiogroup" aria-label="Class grade"></div>
+            </div>
+            <div class="field">
+              <label for="t-class-topic">What to practice</label>
+              <select id="t-class-topic"></select>
+            </div>
+            <div class="t-class-row">
+              <button id="t-topic-save" class="btn btn-felt btn-sm" type="button">Save for my class</button>
+              <span id="t-topic-status" class="note"></span>
+            </div>
+            <p class="note">Every student who joins with your code gets this math when they press Start. Modules follow the Eureka Math² order used in Bentonville schools.</p>
+          </section>
+
+          <section class="t-step card-inset">
+            <h3 class="t-h"><span class="t-num">2</span> Share with students</h3>
+            <p class="note">Students go to <b id="t-site">mathdefenders.vercel.app</b>, type a nickname and the class code. Or send this link, which fills in the code for them:</p>
             <div class="t-class-row t-link-row"><input id="t-student-link" readonly aria-label="Student link"><button id="t-copy-student" class="btn btn-felt btn-xs" type="button">Copy student link</button></div>
+            <p class="note">Your own link (bookmark it). It opens this class after you type your class PIN:</p>
             <div class="t-class-row t-link-row"><input id="t-teacher-link" readonly aria-label="Teacher link"><button id="t-copy-teacher" class="btn btn-paper btn-xs" type="button">Copy teacher link</button></div>
-            <p class="note">Bookmark the teacher link to reopen this class later. You'll type your class PIN to open it.</p>
-          </div>
-          <div class="t-class-row">
-            <h3 class="t-h" id="t-roster-title">Class roster</h3>
-            <button id="t-refresh" class="btn btn-paper btn-xs" type="button">Refresh</button>
-            <button id="t-class-csv" class="btn btn-brass btn-xs" type="button">Export class CSV</button>
-          </div>
-          <p class="note" id="t-updated"></p>
-          <div class="table-wrap"><table class="t-table"><thead><tr><th>Nickname</th><th class="num">Rating</th><th class="num">Best wave</th><th class="num">Answered</th><th class="num">Accuracy</th><th>Last played</th><th></th></tr></thead><tbody id="t-roster"></tbody></table></div>
+          </section>
+
+          <section class="t-step card-inset">
+            <div class="t-class-row">
+              <h3 class="t-h" id="t-roster-title"><span class="t-num">3</span> Watch progress</h3>
+              <button id="t-refresh" class="btn btn-paper btn-xs" type="button">Refresh</button>
+              <button id="t-class-csv" class="btn btn-brass btn-xs" type="button">Download class report</button>
+            </div>
+            <p class="note" id="t-updated"></p>
+            <div class="table-wrap"><table class="t-table"><thead><tr><th>Nickname</th><th class="num">Rating</th><th class="num">Best wave</th><th class="num">Answered</th><th class="num">Accuracy</th><th>Last played</th><th></th></tr></thead><tbody id="t-roster"></tbody></table></div>
+          </section>
         </div>
       </div>
-      <p class="note" id="t-note">The game is paused while this view is open. Everything here disappears when the tab closes.</p>
-      <div class="field">
-        <label for="t-topic">Active math topic</label>
-        <select id="t-topic"></select>
-      </div>
-      <div class="t-tiles" id="t-tiles"></div>
-      <h3 class="t-h">By topic</h3>
-      <div class="table-wrap"><table class="t-table"><thead><tr><th>Topic</th><th>Grade</th><th class="num">Answered</th><th class="num">Accuracy</th></tr></thead><tbody id="t-cats"></tbody></table></div>
-      <h3 class="t-h">Weakest math facts</h3>
-      <div id="t-weak" class="chips"></div>
-      <h3 class="t-h">Being re-practiced</h3>
-      <div id="t-queue" class="chips"></div>
-      <div class="modal-actions t-actions">
-        <span class="note">Downloads a report of this session only.</span>
-        <button id="t-csv" class="btn btn-brass" type="button">Export CSV</button>
-      </div>
+
+      <details id="t-device" class="t-device">
+        <summary>This computer's game <span class="note">(only the student playing here)</span></summary>
+        <p class="note" id="t-note"></p>
+        <div class="field">
+          <label for="t-topic">Math on this computer only</label>
+          <select id="t-topic"></select>
+        </div>
+        <div class="t-tiles" id="t-tiles"></div>
+        <h3 class="t-h">By topic</h3>
+        <div class="table-wrap"><table class="t-table"><thead><tr><th>Topic</th><th>Grade</th><th class="num">Answered</th><th class="num">Accuracy</th></tr></thead><tbody id="t-cats"></tbody></table></div>
+        <h3 class="t-h">Weakest math facts</h3>
+        <div id="t-weak" class="chips"></div>
+        <h3 class="t-h">Being re-practiced</h3>
+        <div id="t-queue" class="chips"></div>
+        <div class="modal-actions t-actions">
+          <span class="note">Report for this computer's game only.</span>
+          <button id="t-csv" class="btn btn-brass" type="button">Download</button>
+        </div>
+      </details>
     </div>
   </div>
 

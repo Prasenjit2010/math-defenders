@@ -53,6 +53,8 @@
     join: (code, nick) => rpc('md_join', { p_code: cleanCode(code), p_nickname: nick }),
     save: (p, keepalive) => rpc('md_save', p, { keepalive }),
     report: (code, pin) => rpc('md_report', { p_code: cleanCode(code), p_pin: pin }),
-    removePlayer: (code, pin, id) => rpc('md_remove_player', { p_code: cleanCode(code), p_pin: pin, p_id: id })
+    removePlayer: (code, pin, id) => rpc('md_remove_player', { p_code: cleanCode(code), p_pin: pin, p_id: id }),
+    classTopic: code => rpc('md_class_topic', { p_code: cleanCode(code) }),
+    setTopic: (code, pin, topic) => rpc('md_set_topic', { p_code: cleanCode(code), p_pin: pin, p_topic: topic })
   };
 })(globalThis.MD = globalThis.MD || {});

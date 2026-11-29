@@ -420,5 +420,43 @@ kbd {
   .alm-grid { grid-template-columns: 80px repeat(3, minmax(0, 1fr)); }
   #build-menu { grid-template-columns: repeat(3, 82px); }
 }
-@media (max-height: 640px) { .hud { height: 50px; } .mathbar { height: 80px; } .ans { height: 54px; } }
+@media (max-height: 640px) { .hud { height: 50px; } .ans { height: 54px; } }
+@media (max-height: 640px) and (min-width: 861px) { .mathbar { height: 80px; } }
+@media (max-width: 420px) { .mb-eq.xlong { font-size: 1rem; line-height: 1.15; } .mb-eq.long { font-size: 1.2rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
+
+/* ---------- Teacher screen: steps ---------- */
+.t-lead { margin: 0; }
+.t-choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 10px; }
+.t-choice { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.t-choice .note, .t-choice .t-h { margin: 0 !important; }
+.t-classbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: 800 1rem var(--f-display); }
+.t-bigcode { font-size: 1.5rem; letter-spacing: .12em; padding: 0 .3em; background: var(--brass-l); border: 2px solid var(--ink); border-radius: 8px; }
+.t-step { display: flex; flex-direction: column; gap: 8px; }
+.t-step .note { margin: 0; }
+.t-step .field { margin: 0; }
+.t-step .t-h { display: flex; align-items: center; gap: 8px; margin: 0 !important; }
+.t-num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; flex: none; font: 900 .9rem var(--f-display); color: #FFF8EC; background: var(--felt); border: 2px solid var(--ink); border-radius: 50%; }
+.t-device { border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); padding: 0 12px; }
+.t-device[open] { padding-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.t-device > summary { cursor: pointer; padding: 10px 0; font: 800 1rem var(--f-display); }
+.t-device > summary .note { font-family: var(--f-body); }
+#topic-sel, #t-class-topic, #t-topic { width: 100%; max-width: 100%; font-size: 1rem; }
+#band-note { margin: 6px 0 0; }
+.seg:disabled, select:disabled { opacity: .55; cursor: not-allowed; }
+.seg.on:disabled { opacity: .85; }
+@media (max-width: 860px) { .toast { bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); } }
+#band-seg, #t-grade-seg { flex-wrap: nowrap; }
+#band-seg .seg, #t-grade-seg .seg { flex: 1 1 0; min-width: 0; padding-inline: .2em; }
+.toast { z-index: 22; }
+@media (max-width: 860px) {
+  .modal-side { padding-top: calc(76px + env(safe-area-inset-top, 0px)); align-items: start; }
+  .modal-side .modal-card { height: auto; max-height: 100%; }
+}
+.mb-answers.long .ans { font-size: 1.3rem; }
+.mb-answers.xlong .ans { font-size: 1.05rem; padding: 0 8px; }
+@media (max-width: 860px) {
+  .mb-answers .ans { padding: 0 6px; }
+  .mb-answers.long .ans { font-size: 1.1rem; }
+  .mb-answers.xlong .ans { font-size: .92rem; }
+}

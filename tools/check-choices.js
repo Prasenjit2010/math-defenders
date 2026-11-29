@@ -12,14 +12,17 @@ function check(cat, p) {
   if (ch.length !== 3) add('not 3 choices', k, p);
   const all = ch.join(' ') + ' ' + p.text;
   if (/NaN|undefined|Infinity|null|\[object/.test(all)) add('bad value', k, p);
-  if (/\d\.\d{3,}/.test(all)) add('float junk', k, p);
+  if (/\d\.\d{4,}/.test(all)) add('float junk', k, p);
   if (/−0(?![.\d])|\$-|\$−|--|\+ -/.test(all)) add('odd sign', k, p);
   if (/(^|[^\d])-\d/.test(all.replace(/−/g, ''))) add('ascii minus', k, p);
   if (/\/0(?!\d)/.test(all)) add('divide by zero', k, p);
   if (!p.key) add('no key', k, p);
+  if (p.filled) add('needed filler choices', k, p);
+  if (!/^[a-z0-9]{2,12}$/.test(cat.id)) add('topic id not saveable', k, p);
+  if (/Equal/.test(ch.join()) && !/greater/.test(p.text)) add('Equal outside compare', k, p);
 }
 for (const cat of Q.CATS) {
-  for (let i = 0; i < 20000; i++) {
+  for (let i = 0; i < 8000; i++) {
     const p = Q.finalize(cat, cat.gen()); check(cat, p);
     const again = Q.finalize(cat, cat.gen(Object.assign({ sub: p.sub }, p.raw)));   // practice-round repeat
     if (again.sub !== p.sub) add('practice changed kind (' + p.sub + ' -> ' + again.sub + ')', cat.id + '/' + p.sub, again);

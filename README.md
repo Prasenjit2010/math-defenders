@@ -1,12 +1,13 @@
 # Math Defenders: Clockwork & Cardboard Edition
 
-A tabletop tower defense game for K–6 students. Solve math problems to earn energy, then build and evolve brass-and-wood towers that guard a felt path across a cardboard board. There are 108 tower evolutions, 18 math topics and a 100-wave campaign.
+A tabletop tower defense game for K–6 students. Solve math problems to earn energy, then build and evolve brass-and-wood towers that guard a felt path across a cardboard board. There are 108 tower evolutions, 73 math topics in six grade levels (K–1, 2, 3, 4, 5 and 6) and a 100-wave campaign.
 
 **Play online: https://mathdefenders.vercel.app** (hosted free on Vercel; it updates automatically when files change on GitHub). A backup copy runs at https://prasenjit2010.github.io/math-defenders/. Or double-click `index.html`. It needs no install. With no internet connection it runs session-only.
 
 ## Saving progress with a class code (optional)
 
 - A teacher creates a class in Teacher Mode and gets a 6-character class code. Students type that code and a nickname on the start screen. **No emails, real names, sign-ins or accounts.**
+- **The teacher picks the math for the whole class:** a grade and how far the class has gotten (for example "Grade 5 · Modules 1–2"), or one topic. Every student who joins with the code plays that math. The start screen shows the teacher's choice as soon as the code is typed or the student link is opened.
 - **Student link:** the Teacher panel shows a link like `mathdefenders.vercel.app/?class=K7QM2P` with a **Copy** button. Opening it fills in the class code for the student, so they only type a nickname.
 - **Teacher link:** `mathdefenders.vercel.app/?teach=K7QM2P` reopens the class on any day or device. Open it, type the class PIN, and the roster appears. Bookmark it.
 - The roster refreshes by itself every 45 seconds while the Teacher panel is open, for 15 minutes; after that, click **Refresh**. A student appears as soon as they join, and their progress saves after their first wave and then every 3 waves.
@@ -17,13 +18,13 @@ A tabletop tower defense game for K–6 students. Solve math problems to earn en
 
 ### Setting up the class server
 
-1. Create a Supabase project, open **SQL Editor**, paste in `supabase/schema.sql` and run it.
+1. Create a Supabase project, open **SQL Editor**, paste in `supabase/schema.sql` and run it, then `supabase/update-2026-11-class-math.sql`.
 2. Copy the project URL and the **publishable** key into `js/config.js`. This copy is already connected to the `math-defenders` project.
 3. Leave `url` empty in `js/config.js` to turn class saving off completely.
 
 ### How it's protected
 
-- Both tables have Row Level Security on with no policies, so the public key can't read or change them directly. The game can only call six database functions, and each one checks its inputs.
+- Both tables have Row Level Security on with no policies, so the public key can't read or change them directly. The game can only call eight database functions, and each one checks its inputs.
 - The class PIN is stored as a bcrypt hash. Ten wrong PINs lock the class for 15 minutes.
 - Saves are clamped to sensible values: a rating can move at most 400 points per save, and "correct" can never exceed "answered".
 - Each class holds up to 200 students, and at most 60 classes can be created per minute across the whole server.
@@ -37,8 +38,8 @@ On Supabase's **Free plan**, a project pauses after 7 days without activity (for
 
 ## How to play
 
-1. Enter a **display nickname**, pick a **math level** and **battlefield**, and optionally **jump to wave 25, 50 or 75** to practice later stages.
-2. Answer problems in the bottom bar (click, or press `1` `2` `3`). Correct answers give energy, and fast answers build a streak worth up to ×2. An answer counts as fast within 10 seconds (13 seconds for medium problems, 18 for long ones); the bar under the problem shows the time left. A wrong answer jams the bar for 1.2 seconds and shows the right answer.
+1. Enter a **display nickname**, pick a **grade** and **what to practice** (it starts on the modules a class has usually finished by this time of year) and a **battlefield**, and optionally **jump to wave 25, 50 or 75** to practice later stages.
+2. Answer problems in the bottom bar (click, or press `1` `2` `3`). Correct answers give energy, and fast answers build a streak worth up to ×2. An answer counts as fast within 10 seconds (13 to 25 seconds for longer problems and word problems); the bar under the problem shows the time left. A wrong answer jams the bar for 1.2 seconds and shows the right answer.
 3. Click a wooden pad to build one of 12 towers. Click a tower to choose an upgrade path, then evolve it through 3 tiers.
 4. `F` cycles 1×/2×/3× speed, and `P` or `Esc` pauses. The pause menu can also jump to a milestone wave.
 
@@ -63,34 +64,56 @@ On Supabase's **Free plan**, a project pauses after 7 days without activity (for
 
 The **Tower Almanac** (book icon) shows every evolution with its art, stats and cost, plus an enemy guide.
 
-## 18 math topics, 77 kinds of question (`js/questions.js`)
+## 73 math topics, 248 kinds of question (`js/questions.js`)
 
-Each topic mixes several kinds of question, with new numbers every time:
+The math follows the **Arkansas Mathematics Standards** (based on the Common Core) and is ordered by the six modules of **Eureka Math²**, the curriculum Bentonville Schools uses. A class can practice only what it has learned so far, such as Modules 1–2 in November. The menu starts on the modules a class has usually finished by the current month (August–September: 1 · October–November: 1–2 · December–January: 1–3 · February: 1–4 · March–April: 1–5 · May onward: all 6), and anyone can choose a different range, a single module or a single topic. Kindergarten and Grade 1 share the K–1 level, with "Kindergarten only" and "Grade 1 only" choices.
 
-- **K–1**
-  - Number Bonds to 10: `7 + ? = 10`, `10 − 4 = ?`, which pair makes 10
-  - Comparing Numbers: `<` `>` `=`, which number is greatest or least
-  - Missing Addends: `? + 5 = 12`, `5 + ? = 12`, `14 − ? = 9`
-  - Add & Subtract within 20: plain facts, three numbers, short story problems
-- **2–3**
-  - Add & Subtract with Regrouping: 2-digit and 3-digit
-  - Place Value: digit in a place, value of a digit, build a number, expanded form, 10/100/1,000 more or less
-  - Multiplication & Fact Families (2×–12×): facts, arrays, missing factor, fact families, division, equal groups
-  - Division with Remainders: remainders, exact division, how many left over
-  - Rounding to 10, 100 & 1,000
-- **4–5**
-  - Equivalent Fractions: missing numerator, which fraction is equal, simplify, which is greater
-  - Fraction Addition: like and unlike denominators, subtraction, `1 − 3/8`
-  - Decimals & Money: adding money, making change, cost of several items, adding and subtracting decimals
-  - Order of Operations: with `×`, `÷` and parentheses
-  - Area & Perimeter: rectangles, squares, missing side from area or perimeter
-  - Factors & Multiples: factors, multiples, GCF, LCM, prime numbers
-- **6**
-  - Ratios & Rates: equivalent ratios, unit price, speed, ratio word problems
-  - Negative Numbers: add, subtract, multiply, which is greater
-  - Percent of a Number: percent of, what percent, sale price after a discount
+- **Grades K–1**
+  - Unit 1 · Kindergarten: counting & comparing to 10: Counting to 10, Comparing Numbers to 10
+  - Unit 2 · Kindergarten: adding & subtracting to 10: Add & Subtract within 10, Make 10 & Number Partners
+  - Unit 3 · Kindergarten: teen numbers & counting to 100: Teen Numbers & Counting to 100
+  - Unit 4 · Grade 1: adding & subtracting to 20: Add & Subtract within 20, Missing Numbers to 20
+  - Unit 5 · Grade 1: tens & ones: Tens & Ones, Comparing Numbers to 100
+  - Unit 6 · Grade 1: adding tens to 100: Adding Tens & Ones to 100
+- **Grade 2**
+  - Module 1 · Place value to 1,000: Place Value to 1,000, Comparing Numbers to 1,000
+  - Module 2 · Adding & subtracting within 200: Fast Facts within 20, Add & Subtract within 200
+  - Module 3 · Shapes, time & equal parts: Shapes & Equal Parts, Telling Time
+  - Module 4 · Adding & subtracting within 1,000: Add & Subtract within 1,000
+  - Module 5 · Money & measurement: Coins & Bills, Measuring Length
+  - Module 6 · Equal groups & arrays: Equal Groups & Arrays, Even & Odd
+- **Grade 3**
+  - Module 1 · × and ÷ with 2, 3, 4, 5, 10: × and ÷ with 2, 3, 4, 5 and 10
+  - Module 2 · Rounding, + and − to 1,000: Rounding to 10 and 100, Add & Subtract within 1,000
+  - Module 3 · × and ÷ with 0, 1, 6, 7, 8, 9: × and ÷ with 0, 1, 6, 7, 8 and 9, Multiply by Multiples of 10, Two-Step Word Problems
+  - Module 4 · Multiplication & area: Area
+  - Module 5 · Fractions as numbers: Fractions as Numbers, Comparing & Equivalent Fractions
+  - Module 6 · Time & perimeter: Time & Elapsed Time, Perimeter
+- **Grade 4**
+  - Module 1 · Place value, + and − with big numbers: Times as Many, Place Value to 1,000,000, Rounding Big Numbers, Add & Subtract Big Numbers, Metric Conversions
+  - Module 2 · × and ÷ with tens & ones, factors: Multiply by a 1-Digit Number, Divide by a 1-Digit Number, Area & Perimeter Formulas, Factors, Multiples & Primes
+  - Module 3 · Multi-digit × and ÷: Multi-Digit Multiplication, Division & Remainders
+  - Module 4 · Fractions: Equivalent & Comparing Fractions, Add & Subtract Fractions (Same Denominator), Whole Number × Fraction
+  - Module 5 · Decimals: tenths & hundredths: Tenths & Hundredths
+  - Module 6 · Angles: Angles
+- **Grade 5**
+  - Module 1 · Whole-number × and ÷: Powers of 10, Multi-Digit Multiplication, Divide by 2-Digit Numbers, Expressions with Parentheses
+  - Module 2 · Adding & subtracting fractions: Fractions as Division, Add & Subtract Fractions (Unlike Denominators)
+  - Module 3 · Multiplying & dividing fractions: Multiply Fractions, Divide with Unit Fractions
+  - Module 4 · Decimals: Decimal Place Value, Decimal Operations
+  - Module 5 · Area & volume: Volume, Area with Fraction Sides
+  - Module 6 · Coordinate plane: Coordinate Plane
+- **Grade 6**
+  - Module 1 · Ratios, rates & percents: Ratios, Unit Rates, Percents
+  - Module 2 · Fractions, decimals, GCF & LCM: GCF & LCM, Dividing Fractions, Decimal Operations
+  - Module 3 · Negative numbers: Negative Numbers
+  - Module 4 · Expressions & equations: Exponents & Order of Operations, Expressions with Variables, One-Step Equations
+  - Module 5 · Area, surface area & volume: Area, Surface Area & Volume
+  - Module 6 · Statistics: Mean, Median & Range
 
-**Every question has exactly one right answer.** Before each release, two test programs check every kind of question, 20,000 or more of each. The first checks the answer choices. The second solves each question on its own, without using the game's code, and confirms exactly one choice is correct. For example, "What is the value of the 2 in 8,223?" can't appear, because the 2 is in two places. Wrong choices are never negative except in the negative-numbers topic. They never include a second fraction with the same value, like 2/4 next to 1/2.
+Nothing is taught before its grade. For example, adding and multiplying negative numbers (Grade 7) are not in Grade 6, which only compares and orders them; GCF and LCM are in Grade 6; and adding fractions with unlike denominators is in Grade 5.
+
+**Every question has exactly one right answer.** Before each release, two test programs check every kind of question, about 3,500 of each (876,000 questions in all). The first checks the answer choices. The second solves each question on its own, without using the game's code, and confirms exactly one choice is correct. For example, "What is the value of the 2 in 8,223?" can't appear, because the 2 is in two places. Wrong choices are never negative except in the negative-numbers topic. They never include a second fraction with the same value, like 2/4 next to 1/2.
 
 ```
 node tools/check-choices.js   # answer choices: 3 different choices, answer listed once, no odd values
@@ -118,11 +141,14 @@ node tools/balance-sim.js meadow 1 4 0.8 3
 ## Wave 20 milestone and Teacher Mode
 
 - After clearing wave 20 the game pauses on a **"Milestone Reached: Wave 20!"** card. It shows whether progress is being saved to a class and a **Keep Playing to Wave 100** button.
-- **Teacher PIN:** the first time Teacher Mode opens on a device, the teacher creates a 4–6 digit PIN (typed twice). It's asked for every time Teacher Mode opens after that. On that device it lives in memory only, so it resets when the tab closes.
-- **Create class:** makes a saved class whose PIN is the teacher PIN just entered. **Open a class** on any device with the class code and PIN. The panel shows the class roster (rating, best wave, problems answered, accuracy, last played) with **Refresh**, **Remove** for each student, and **Export class CSV**.
-- **Export CSV:** downloads a report of this device's session. **Export class CSV** downloads the whole roster with accuracy by topic and each student's weakest facts. Files are written only when the teacher clicks a button.
-- If no class server is configured, the panel shows a per-session class code instead (with **New code** and **Copy**).
-- **Teacher Mode** is a **Student / Teacher** tab on the start screen (top left) and a **Teacher** button in the game's top bar. From the start screen, a teacher can set the math topic before the student begins. During a game it opens the Class Preview and pauses play. Teachers can change the active math topic on the spot and see live accuracy, current and best streak, problems answered, accuracy by topic, the weakest math facts and what is being re-practiced.
+- **Teacher PIN:** the first time Teacher Mode opens on a device, the teacher makes up a 4–6 digit PIN (typed twice). It keeps students out of the teacher screen and becomes the class PIN for any class the teacher creates. On that device it lives in memory only, so it resets when the tab closes.
+- **Your class**, in three steps once a class is open:
+  1. **Choose the math for your class:** a grade and what to practice, then **Save for my class**. Students get it when they press Start.
+  2. **Share with students:** the student link (fills in the code) and the teacher link (reopens the class; bookmark it).
+  3. **Watch progress:** the roster (rating, best wave, problems answered, accuracy, last played) updates by itself, with **Refresh**, **Remove** for each student and **Download class report** (accuracy by topic and each student's weakest facts).
+- **Open a class I made** works on any device with the class code and class PIN.
+- **This computer's game** (folded away under the class steps) shows only the student playing on this computer: live accuracy, streaks, accuracy by topic, weakest facts and what is being re-practiced, plus a report download and a math menu for this computer only. Opening the teacher screen during a game pauses it.
+- Teacher Mode is the **Student / Teacher** tab on the start screen (top left) and the **Teacher** button in the game's top bar.
 - The **session rating** (Elo) and its 7 rank badges (Rookie → Legend) update live: correct answers and cleared waves raise it, and misses and leaks lower it.
 
 ## Files
@@ -133,8 +159,9 @@ styles.css        Clockwork & Cardboard theme
 js/config.js      Supabase project URL and publishable key (empty = offline)
 js/cloud.js       class saving: fetch calls to the database functions, retries
 supabase/schema.sql  tables, security and functions for class saving
+supabase/update-2026-11-class-math.sql  adds the class math picked by the teacher
 js/towers.js      drawing helpers, 12 chassis, 108 evolutions, stats, tower art
-js/questions.js   18 topic generators, distractors, session mastery tracking
+js/questions.js   73 topic generators by grade and module, distractors, session mastery tracking
 js/waves.js       9 enemy types, 100-wave campaign, milestones, enemy art
 js/engine.js      maps, simulation (all 12 attack types, statuses, camo, shields), board renderer
 js/main.js        UI, math bar, Almanac, Teacher view, rating, sound, main loop

@@ -26,7 +26,8 @@
     ui: { hoverPad: -1, selectedPad: -1, rangeFor: null, castleHurt: 0, time: 0, showArrow: true },
     problem: null, shownAt: 0, pausedAt: 0, jamUntil: 0, locked: false, fast: 0,
     elo: 1000, milestoneShown: false, muted: false, teacherPaused: false,
-    teacher: { pin: null, classCode: null, cloudCode: null, cloudPin: null, roster: [] },   // memory only
+    teacher: { pin: null, cloudCode: null, cloudPin: null, roster: [], classTopic: null, grade: null },   // memory only
+    classTopic: null,   // { code, topic } the teacher saved for the class code typed on the start screen
     cloud: { player: null, code: '', base: null, games: 0, bestWave: 0, lastElo: 0, saving: false, dirty: false, warned: false },
     joining: false,
     scale: 1, hud: {}, icons: {}, errors: 0, alm: { chassis: 'dart', path: 'A', tier: 1, tab: 'towers' }
@@ -190,13 +191,47 @@
     drawStartArt();
   }
 
-  function renderBand() {
-    const cat = S.session.topic.indexOf('cat:') === 0 ? Q.byId[S.session.topic.slice(4)] : null;
-    renderSeg($('band-seg'), Q.BANDS.map(b => ({ id: b.id, label: b.name.replace('Grades ', '').replace('Grade ', 'Gr ') })), cat ? null : S.band, v => {
-      S.band = v; S.session.topic = 'band:' + v; $('band-note').hidden = true;
+  /* Grade buttons + "What to practice" menu (start screen and teacher screen share this). */
+  function fillTopicSelect(sel, band, current) {
+    sel.innerHTML = '';
+    Q.topicOptions(band).forEach(g => {
+      const og = document.createElement('optgroup'); og.label = g.group;
+      g.items.forEach(it => og.appendChild(new Option(it.label, it.value)));
+      sel.appendChild(og);
     });
-    $('band-note').hidden = !cat;
-    if (cat) $('band-note').textContent = 'Teacher set the topic: ' + cat.name + ' (' + (cat.grade === '6' ? 'Grade 6' : 'Grades ' + cat.grade) + ').';
+    const p = Q.parseTopic(current);
+    if (p && p.band === band) {
+      if (![...sel.options].some(o => o.value === current)) sel.insertBefore(new Option(Q.topicLabel(current), current), sel.firstChild);
+      sel.value = current;
+    } else sel.value = Q.soFarTopic(band);
+  }
+  function renderBand() {
+    const p = Q.parseTopic(S.session.topic); if (p) S.band = p.band;
+    renderSeg($('band-seg'), Q.BANDS.map(b => ({ id: b.id, label: b.short })), S.band, v => {
+      S.band = v; S.session.topic = Q.soFarTopic(v); fillTopicSelect($('topic-sel'), v, S.session.topic);
+    });
+    fillTopicSelect($('topic-sel'), S.band, S.session.topic);
+    showClassTopicNote();
+  }
+  /* When a class code is typed (or comes in a link), show the math the teacher picked for that class. */
+  function showClassTopicNote() {
+    const ct = S.classTopic, code = cloudOn() ? C.cleanCode($('class-code').value) : '';
+    const on = !!(ct && ct.topic && ct.code === code), was = $('topic-sel').disabled;
+    $('band-note').hidden = !on;
+    if (on) {
+      $('band-note').textContent = 'Your teacher picked the math for class ' + code + ': ' + Q.topicLabel(ct.topic) + '.';
+      if (S.session.topic !== ct.topic || !was) { S.session.topic = ct.topic; S.band = Q.parseTopic(ct.topic).band; renderSeg($('band-seg'), Q.BANDS.map(b => ({ id: b.id, label: b.short })), S.band, () => { }); fillTopicSelect($('topic-sel'), S.band, ct.topic); }
+    } else if (was) { $('topic-sel').disabled = false; renderBand(); return; }
+    $('topic-sel').disabled = on;
+    [...$('band-seg').children].forEach(b => { b.disabled = on; });
+  }
+  let topicLookup = 0;
+  function lookUpClassTopic() {
+    if (!cloudOn()) return;
+    const code = C.cleanCode($('class-code').value), mine = ++topicLookup;
+    if (!C.validCode(code)) { showClassTopicNote(); return; }
+    if (S.classTopic && S.classTopic.code === code) { showClassTopicNote(); return; }
+    C.classTopic(code).then(t => { if (mine !== topicLookup) return; S.classTopic = { code, topic: Q.validTopic(t) ? t : null }; showClassTopicNote(); }, () => { });
   }
 
   function drawStartArt() {
@@ -277,7 +312,7 @@
 
   /* ================= Math bar ================= */
   // Seconds to answer and still count as "fast" for the streak. Longer problems get more time.
-  function fastLimit(p) { return p.text.length > 26 ? 18 : p.text.length > 16 ? 13 : 10; }
+  function fastLimit(p) { const n = p.text.length; return n > 70 ? 25 : n > 40 ? 20 : n > 26 ? 18 : n > 16 ? 13 : 10; }
   function nextProblem() {
     S.problem = S.session.next();
     S.shownAt = performance.now(); S.locked = false;
@@ -286,8 +321,11 @@
     eq.classList.toggle('long', p.text.length > 18 && p.text.length <= 34);
     eq.classList.toggle('xlong', p.text.length > 34);
     eq.classList.remove('pop'); void eq.offsetWidth; eq.classList.add('pop');
-    $('mb-topic').textContent = p.catName + ' · ' + (p.grade === '6' ? 'Grade 6' : 'Grades ' + p.grade);
+    $('mb-topic').textContent = p.catName + ' · ' + Q.bandById(p.band).name;
     $('mb-practice').hidden = !p.practice;
+    const longest = Math.max(...p.choices.map(ch => String(ch).length));
+    $('mb-answers').classList.toggle('long', longest > 6 && longest <= 9);
+    $('mb-answers').classList.toggle('xlong', longest > 9);
     [...$('mb-answers').children].forEach((b, i) => {
       b.classList.remove('right', 'wrong'); b.disabled = false;
       b.querySelector('span').textContent = p.choices[i];
@@ -532,20 +570,15 @@
   }
   /* Teacher PIN: set on first use this session, asked every time Teacher Mode opens. */
   let pinStep = 'enter', pinFirst = '';
-  function makeCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
-    for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
-    return s;
-  }
   function requestTeacher() {
     if (!$('modal-teacher').hidden || !$('modal-pin').hidden) return;
     S.teacherPaused = !!S.game && !S.ended && !S.paused && $('screen-game').classList.contains('active');
     if (S.game) { setPaused(true); closeMenus(); }
     setTeacherBtn(true);
     pinStep = S.teacher.pin ? 'enter' : S.teacher.pendingOpen ? 'class' : 'create'; pinFirst = '';
-    $('pin-title').textContent = pinStep === 'create' ? 'Create a teacher PIN' : pinStep === 'class' ? 'Open class ' + S.teacher.pendingOpen : 'Teacher PIN';
+    $('pin-title').textContent = pinStep === 'create' ? 'Make a teacher PIN' : pinStep === 'class' ? 'Open class ' + S.teacher.pendingOpen : 'Teacher PIN';
     $('pin-text').textContent = pinStep === 'create'
-      ? 'Choose a 4–6 digit PIN. It keeps students out of Teacher Mode, and it becomes your class PIN if you create a class.'
+      ? 'Make up a 4–6 digit PIN. It keeps students out of the teacher screen. If you create a class, this is also your class PIN, so write it down. Already have a class? Type its PIN here.'
       : pinStep === 'class' ? 'Type the class PIN you chose when you made this class.'
       : 'Enter your PIN to open Teacher Mode.';
     $('pin-input').value = ''; $('pin-error').textContent = '';
@@ -575,10 +608,10 @@
 
   function exportCSV() {
     const ss = S.session, acc = ss.accuracy(), g = S.game;
-    const topic = ss.topic.indexOf('cat:') === 0 ? Q.byId[ss.topic.slice(4)].name : 'Mixed ' + (Q.BANDS.find(b => 'band:' + b.id === ss.topic) || Q.BANDS[0]).name;
+    const topic = Q.topicLabel(ss.topic);
     const rows = [
       ['Math Defenders session report'],
-      ['Student', S.nick || '(not started)'], ['Class code', S.cloud.code || S.teacher.cloudCode || S.teacher.classCode], ['Date', new Date().toLocaleString('en-US')],
+      ['Student', S.nick || '(not started)'], ['Class code', S.cloud.code || S.teacher.cloudCode || ''], ['Date', new Date().toLocaleString('en-US')],
       ['Map', g ? g.map.name : ''], ['Wave reached', g ? g.wave : 0], ['Waves cleared', g ? g.wavesCleared : 0],
       ['Session rating', S.elo], ['Rank', RANKS[rankIndex(S.elo)].name], ['Active topic', topic],
       ['Problems answered', ss.answered], ['Problems correct', ss.correct], ['Math accuracy %', acc === null ? '' : Math.round(acc * 100)],
@@ -604,15 +637,11 @@
   }
 
   /* Saved class (teacher side): create, open, roster, remove, class CSV. */
-  function shownCode() { return cloudOn() ? (S.teacher.cloudCode || '——') : S.teacher.classCode; }
   function renderClass() {
     const on = cloudOn(), open = on && !!S.teacher.cloudCode;
     $('t-class').hidden = !on;
-    $('t-newcode').hidden = on;
-    $('t-switch').hidden = !open;
-    $('t-copycode').hidden = on && !open;
-    $('t-code').textContent = shownCode();
-    if (!on) return;
+    $('t-title').textContent = on ? 'Your class' : 'Teacher view';
+    if (!on) { $('t-device').open = true; return; }
     $('t-class-none').hidden = open; $('t-class-open').hidden = !open;
     if (!open) { if (!$('t-open-code').value && S.cloud.code) $('t-open-code').value = S.cloud.code; return; }
     const code = S.teacher.cloudCode, base = siteBase();
@@ -622,14 +651,42 @@
     $('t-teacher-link').value = base + '?teach=' + code;
     const t = S.teacher;
     $('t-updated').textContent = t.updatedAt ? 'Updated ' + new Date(t.updatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
-      + (Date.now() - t.openedAt < AUTO_REFRESH_FOR ? ' · refreshes every 45 seconds while this panel is open' : ' · click Refresh for the latest') : '';
+      + (Date.now() - t.openedAt < AUTO_REFRESH_FOR ? ' · updates by itself every 45 seconds while this screen is open' : ' · click Refresh for the latest') : '';
     const r = S.teacher.roster;
-    $('t-roster-title').textContent = 'Class roster · ' + r.length + (r.length === 1 ? ' student' : ' students');
+    $('t-roster-title').innerHTML = '<span class="t-num">3</span> Watch progress · ' + r.length + (r.length === 1 ? ' student' : ' students');
     $('t-roster').innerHTML = r.length ? r.map(p => {
       const acc = p.answered ? Math.round(p.correct / p.answered * 100) + '%' : '—';
       const last = p.updated_at ? new Date(p.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
       return '<tr><td>' + esc(p.nickname) + '</td><td class="num">' + p.elo + '</td><td class="num">' + p.best_wave + '</td><td class="num">' + p.answered + '</td><td class="num">' + acc + '</td><td>' + last + '</td><td><button class="btn btn-paper btn-xs t-del" type="button" data-id="' + esc(p.id) + '">Remove</button></td></tr>';
-    }).join('') : '<tr><td colspan="7" class="empty">No students yet. Students appear here as soon as they join with the code or link above.</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No students yet. Students appear here as soon as they join with the code or link in step 2.</td></tr>';
+  }
+  /* Step 1 of an open class: the grade and modules every student in the class plays. */
+  function renderClassMath() {
+    const t = S.teacher, saved = t.classTopic, sp = Q.parseTopic(saved);
+    if (!t.grade) t.grade = sp ? sp.band : S.band;
+    renderSeg($('t-grade-seg'), Q.BANDS.map(b => ({ id: b.id, label: b.short })), t.grade, v => { t.grade = v; fillTopicSelect($('t-class-topic'), v, saved); markTopicDirty(); });
+    fillTopicSelect($('t-class-topic'), t.grade, saved);
+    markTopicDirty();
+  }
+  function markTopicDirty() {
+    const saved = S.teacher.classTopic, now = $('t-class-topic').value;
+    $('t-topic-status').textContent = !saved ? 'Not saved yet. Until you save, students pick their own grade.'
+      : now === saved ? 'Saved. Students get: ' + Q.topicLabel(saved) + '.'
+      : 'Students get: ' + Q.topicLabel(saved) + '. Click Save to change it.';
+    $('t-topic-save').disabled = !!saved && now === saved;
+  }
+  async function saveClassTopic() {
+    const t = S.teacher, topic = $('t-class-topic').value, btn = $('t-topic-save');
+    if (!t.cloudCode || !Q.validTopic(topic)) return;
+    busy(btn, true, 'Saving…');
+    try {
+      const ok = await C.setTopic(t.cloudCode, t.cloudPin, topic);
+      if (!ok) { toast('Could not save. Check your class PIN.'); return; }
+      t.classTopic = topic; S.classTopic = { code: t.cloudCode, topic };
+      if (!S.game) { S.session.topic = topic; S.band = Q.parseTopic(topic).band; }
+      toast('Saved for class ' + t.cloudCode + ': ' + Q.topicLabel(topic, { short: true }));
+    } catch (err) { toast(err.server ? err.message : 'Could not reach the class server. Check the internet connection.'); }
+    finally { busy(btn, false); markTopicDirty(); }
   }
   const AUTO_REFRESH_EVERY = 45000, AUTO_REFRESH_FOR = 15 * 60000;
   function siteBase() { return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://mathdefenders.vercel.app/'; }
@@ -651,7 +708,9 @@
     try {
       const res = await C.report(code, pin);
       if (!Array.isArray(res)) { classError('That class code or PIN is not right.'); return false; }
+      const fresh = S.teacher.cloudCode !== C.cleanCode(code);
       S.teacher.cloudCode = C.cleanCode(code); S.teacher.cloudPin = pin; S.teacher.roster = res; S.teacher.updatedAt = Date.now();
+      if (fresh) { S.teacher.grade = null; S.teacher.classTopic = null; try { const tp = await C.classTopic(S.teacher.cloudCode); S.teacher.classTopic = Q.validTopic(tp) ? tp : null; } catch (e) { } renderClassMath(); }
       renderClass();
       return true;
     } catch (err) { classError(err.server ? err.message : 'Could not reach the class server. Check the internet connection.'); return false; }
@@ -663,8 +722,9 @@
     try {
       const code = await C.createClass(S.teacher.pin);
       S.teacher.cloudCode = code; S.teacher.cloudPin = S.teacher.pin; S.teacher.roster = []; S.teacher.updatedAt = Date.now();
-      renderClass();
-      toast('Class ' + code + ' created. Your class PIN is your teacher PIN.');
+      S.teacher.classTopic = null; S.teacher.grade = S.band;
+      renderClassMath(); renderClass();
+      toast('Class ' + code + ' created. Next, choose the math for your class.');
     } catch (err) { classError(err.server ? err.message : 'Could not reach the class server. Check the internet connection.'); }
     finally { busy(btn, false); }
   }
@@ -710,16 +770,12 @@
       if (Date.now() - t.openedAt > AUTO_REFRESH_FOR) { renderClass(); return; }
       loadRoster(t.cloudCode, t.cloudPin);
     }, AUTO_REFRESH_EVERY);
-    const sel = $('t-topic'); sel.innerHTML = '';
-    const og = document.createElement('optgroup'); og.label = 'Mixed by grade';
-    Q.BANDS.forEach(b => { const o = new Option('Mixed: ' + b.name, 'band:' + b.id); og.appendChild(o); });
+    const sel = $('t-topic'), band = (Q.parseTopic(S.session.topic) || { band: S.band }).band;
+    fillTopicSelect(sel, band, S.session.topic);
+    const og = document.createElement('optgroup'); og.label = 'Other grades (learned so far)';
+    Q.BANDS.filter(b => b.id !== band).forEach(b => og.appendChild(new Option(Q.topicLabel(Q.soFarTopic(b.id), { short: true }), Q.soFarTopic(b.id))));
     sel.appendChild(og);
-    Q.BANDS.forEach(b => {
-      const g = document.createElement('optgroup'); g.label = b.name;
-      Q.CATS.filter(c => c.grade === b.grade).forEach(c => g.appendChild(new Option(c.name, 'cat:' + c.id)));
-      sel.appendChild(g);
-    });
-    sel.value = S.session.topic;
+    if (S.teacher.cloudCode) renderClassMath();
     renderTeacher();
     openModal('modal-teacher');
   }
@@ -733,9 +789,8 @@
   function renderTeacher() {
     const ss = S.session, acc = ss.accuracy(), ri = rankIndex(S.elo);
     const inGame = !!S.game && $('screen-game').classList.contains('active');
-    $('t-title').textContent = inGame ? (S.nick || 'Student') + ' · Wave ' + S.game.wave : (ss.answered ? 'This session so far' : 'Before the game starts');
-    $('t-note').textContent = (inGame ? 'The game is paused while this view is open. ' : 'Pick the math topic before your student starts. ')
-      + (cloudOn() ? 'Live stats below are for this device. The class roster is saved on the class server.' : 'Everything here disappears when the tab closes.');
+    $('t-note').textContent = (inGame ? (S.nick || 'Student') + ' · wave ' + S.game.wave + '. The game is paused while this screen is open. ' : 'Nobody is playing on this computer yet. ')
+      + 'These numbers are only for this computer and disappear when the tab closes.' + (cloudOn() ? ' Your whole class is in the steps above.' : '');
     $('t-close').textContent = inGame ? 'Back to game' : 'Back to start';
     $('t-tiles').innerHTML =
       '<div class="t-tile"><span class="eyebrow">Live accuracy</span><b>' + (acc === null ? '—' : Math.round(acc * 100) + '%') + '</b></div>' +
@@ -872,12 +927,12 @@
           Object.assign(cl, { player: p, code, base: snapBase(), games: 0, bestWave: p.best_wave, savedWave: p.best_wave, lastElo: p.elo, warned: false });
           S.nick = p.nickname; S.elo = p.elo;
           hello = p.returning ? 'Welcome back, ' + p.nickname + '! Your rating is ' + p.elo + '.' : 'Joined class ' + code + '. Progress will be saved.';
+          if (Q.validTopic(p.topic)) { S.session.topic = p.topic; S.band = Q.parseTopic(p.topic).band; S.classTopic = { code, topic: p.topic }; hello += ' Math: ' + Q.topicLabel(p.topic, { short: true }) + '.'; }
         } catch (x) {
           if (x.server) { err.textContent = x.message; return; }
           hello = 'Could not reach the class server. Playing without saving.';
         } finally { S.joining = false; busy(btn, false); }
       }
-      if (S.session.topic.indexOf('band:') === 0) S.session.topic = 'band:' + S.band;
       startGame();
       if (hello) setTimeout(() => toast(hello), 50);
     });
@@ -907,7 +962,6 @@
     $('pin-form').addEventListener('submit', submitPin);
     $('pin-cancel').addEventListener('click', cancelPin);
     $('t-csv').addEventListener('click', exportCSV);
-    $('t-newcode').addEventListener('click', () => { S.teacher.classCode = makeCode(); $('t-code').textContent = S.teacher.classCode; toast('New class code: ' + S.teacher.classCode); });
     $('t-create').addEventListener('click', createClass);
     $('t-open').addEventListener('click', () => {
       const code = C.cleanCode($('t-open-code').value), pin = $('t-open-pin').value.trim();
@@ -920,19 +974,18 @@
     $('t-class-csv').addEventListener('click', exportClassCSV);
     $('t-copy-student').addEventListener('click', () => copyText($('t-student-link').value, $('t-student-link'), 'Student link'));
     $('t-copy-teacher').addEventListener('click', () => copyText($('t-teacher-link').value, $('t-teacher-link'), 'Teacher link'));
-    $('t-switch').addEventListener('click', () => { S.teacher.pendingOpen = null; S.teacher.cloudCode = null; S.teacher.cloudPin = null; S.teacher.roster = []; $('t-open-code').value = ''; classError(''); renderClass(); });
+    $('t-switch').addEventListener('click', () => { S.teacher.pendingOpen = null; S.teacher.cloudCode = null; S.teacher.cloudPin = null; S.teacher.roster = []; S.teacher.classTopic = null; S.teacher.grade = null; $('t-open-code').value = ''; classError(''); renderClass(); });
+    $('t-class-topic').addEventListener('change', markTopicDirty);
+    $('t-topic-save').addEventListener('click', saveClassTopic);
+    $('topic-sel').addEventListener('change', e => { S.session.topic = e.target.value; });
+    $('class-code').addEventListener('input', () => { clearTimeout(S.codeT); S.codeT = setTimeout(lookUpClassTopic, 500); });
     $('t-roster').addEventListener('click', e => { const b = e.target.closest('.t-del'); if (b) removeStudent(b); });
-    $('t-copycode').addEventListener('click', () => {
-      const code = cloudOn() ? S.teacher.cloudCode : S.teacher.classCode;
-      const done = () => toast('Copied ' + code);
-      try { navigator.clipboard.writeText(code).then(done, () => toast('Class code: ' + code)); } catch (err) { toast('Class code: ' + code); }
-    });
     $('t-close').addEventListener('click', closeTeacher);
     $('mode-teacher').addEventListener('click', () => { if ($('modal-teacher').hidden) requestTeacher(); });
     $('mode-student').addEventListener('click', () => { if (!$('modal-teacher').hidden) closeTeacher(); else if (!$('modal-pin').hidden) cancelPin(); });
     $('t-topic').addEventListener('change', e => {
       S.session.topic = e.target.value;
-      if (e.target.value.indexOf('band:') === 0) S.band = e.target.value.slice(5);
+      const tp = Q.parseTopic(e.target.value); if (tp) S.band = tp.band;
       if (S.game && !S.locked && performance.now() >= S.jamUntil) nextProblem();
       renderTeacher();
       toast('Topic set: ' + e.target.selectedOptions[0].textContent);
@@ -963,7 +1016,6 @@
   }
 
   function boot() {
-    S.teacher.classCode = makeCode();
     if (!cloudOn()) $('class-field').hidden = true;
     else $('start-fine').textContent = 'With a class code, your nickname, rating and best wave are saved for your teacher. No emails or real names. Without one, nothing is saved.';
     wire(); setupStart();
@@ -974,6 +1026,7 @@
         $('class-code').value = join;
         $('class-note').textContent = 'You\'re joining class ' + join + '. Just type your nickname and start.';
         $('class-note').hidden = false;
+        lookUpClassTopic();
         setTimeout(() => { try { $('nick').focus(); } catch (e) { } }, 400);
       }
       if (teach && C.validCode(teach)) { S.teacher.pendingOpen = teach; setTimeout(requestTeacher, 120); }

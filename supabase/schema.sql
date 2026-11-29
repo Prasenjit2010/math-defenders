@@ -179,3 +179,5 @@ grant execute on function public.md_join(text, text) to anon, authenticated;
 grant execute on function public.md_save(uuid, text, int, int, int, int, int, int, jsonb, jsonb) to anon, authenticated;
 grant execute on function public.md_report(text, text) to anon, authenticated;
 grant execute on function public.md_remove_player(text, text, uuid) to anon, authenticated;
+
+-- Later updates: run supabase/update-2026-11-class-math.sql too (class math picked by the teacher).
