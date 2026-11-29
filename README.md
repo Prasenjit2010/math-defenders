@@ -10,9 +10,9 @@ A tabletop tower defense game for K–6 students. Solve math problems to earn en
 - **The teacher picks the math for the whole class:** a grade and how far the class has gotten (for example "Grade 5 · Modules 1–2"), or one topic. Every student who joins with the code plays that math. The start screen shows the teacher's choice as soon as the code is typed or the student link is opened.
 - **Student link:** the Teacher panel shows a link like `mathdefenders.vercel.app/?class=K7QM2P` with a **Copy** button. Opening it fills in the class code for the student, so they only type a nickname.
 - **Teacher link:** `mathdefenders.vercel.app/?teach=K7QM2P` reopens the class on any day or device. Open it, type the class PIN, and the roster appears. Bookmark it.
-- The roster refreshes by itself every 45 seconds while the Teacher panel is open, for 15 minutes; after that, click **Refresh**. A student appears as soon as they join, and their progress saves after their first wave and then every 3 waves.
+- The roster refreshes by itself every 45 seconds while the Teacher panel is open, for 15 minutes; after that, click **Refresh**. A student appears as soon as they join. Their progress saves after their first 5 answers, then every 15 answers (at most every 40 seconds), after their first wave and every 3 waves.
 - Class codes never use O, I, 0 or 1, so they can't be confused with each other. If a student types one of those, the game tells them.
-- The nickname's rating, best wave, games played, accuracy by topic and weakest facts are saved to the class on Supabase. Saves go out after the first wave and then every 3 waves, at game end, on quit and when the tab closes. Each save carries only what changed since the last one.
+- The nickname's rating, best wave, games played, accuracy by topic and weakest facts are saved to the class on Supabase. Saves go out after the first 5 answers, every 15 answers after that (at most every 40 seconds), after the first wave and every 3 waves, at game end, on quit and when the tab closes. Each save carries only what changed since the last one.
 - Without a class code, or when the server can't be reached, the game plays session-only exactly as before.
 - Nothing is ever stored in the browser: no `localStorage`, `sessionStorage`, cookies or IndexedDB. The game loads no fonts, libraries or images from the internet.
 
@@ -32,7 +32,7 @@ A tabletop tower defense game for K–6 students. Solve math problems to earn en
 
 ### Built for 10,000 students
 
-Each student sends a save about every 2 minutes, so 10,000 students playing at once make about 90 small requests per second. On a 2-core test machine with 10,000 students in 400 classes, the database handled about **5,000 saves per second** (4 ms each) and **12,500 joins per second**. On the live Supabase Free project, 500 students joining at the same instant all succeeded (slowest 8 seconds), and 500 simultaneous saves all succeeded (slowest 6 seconds). When the server is busy, the game retries after a random short wait so students don't all retry at the same instant. The game itself never waits on the server: play continues while saves happen in the background.
+Each student sends a save about once a minute while answering (never more than once every 40 seconds), so 10,000 students playing at once make about 170 small requests per second. On a 2-core test machine with 10,000 students in 400 classes, the database handled about **5,000 saves per second** (4 ms each) and **12,500 joins per second**. On the live Supabase Free project, 500 students joining at the same instant all succeeded (slowest 8 seconds), and 500 simultaneous saves all succeeded (slowest 6 seconds). When the server is busy, the game retries after a random short wait so students don't all retry at the same instant. The game itself never waits on the server: play continues while saves happen in the background.
 
 On Supabase's **Free plan**, a project pauses after 7 days without activity (for example over a school break) and must be restored from the Supabase dashboard. The Pro plan ($25/month) never pauses.
 
@@ -146,7 +146,7 @@ node tools/balance-sim.js meadow 1 4 0.8 3
   1. **Choose the math for your class:** a grade and what to practice, then **Save for my class**. Students get it when they press Start.
   2. **Share with students:** the student link (fills in the code) and the teacher link (reopens the class; bookmark it).
   3. **Watch progress:** the roster (rating, best wave, problems answered, accuracy, last played) updates by itself, with **Refresh**, **Remove** for each student and **Download class report** (accuracy by topic and each student's weakest facts).
-- **Open a class I made** works on any device with the class code and class PIN.
+- **Open a class I made** works on any device with the class code and class PIN. For another class, open that class's teacher link, or reload the page and repeat the steps.
 - **This computer's game** (folded away under the class steps) shows only the student playing on this computer: live accuracy, streaks, accuracy by topic, weakest facts and what is being re-practiced, plus a report download and a math menu for this computer only. Opening the teacher screen during a game pauses it.
 - Teacher Mode is the **Student / Teacher** tab on the start screen (top left) and the **Teacher** button in the game's top bar.
 - The **session rating** (Elo) and its 7 rank badges (Rookie → Legend) update live: correct answers and cleared waves raise it, and misses and leaks lower it.

@@ -156,6 +156,7 @@
       p_games: cl.games, p_topics: topics,
       p_weak: ss.weakest(8).map(w => ({ t: w.text.replace(' = ?', ''), a: String(w.answer), c: w.c, n: w.a }))
     };
+    cl.lastSaveAt = Date.now();
     const nextBase = snapBase(), games = cl.games, elo = S.elo, wave = cl.bestWave;
     const commit = () => { cl.base = nextBase; cl.games -= games; cl.lastElo = elo; cl.savedWave = wave; };
     if (opts.keepalive) { commit(); C.save(payload, true).catch(() => { }); return; }
@@ -166,6 +167,13 @@
     }, () => {
       if (!cl.warned) { cl.warned = true; toast('Could not save just now. The game will try again.'); }
     }).then(() => { cl.saving = false; if (cl.dirty) { cl.dirty = false; cloudSave(); } });
+  }
+  /* Students show up with progress quickly: first save after 5 answers, then every 15 answers (at most every 40 s). */
+  function saveSoon() {
+    const cl = S.cloud;
+    if (!cl.player || !cloudOn() || !cl.base) return;
+    const unsaved = S.session.answered - cl.base.answered, first = cl.base.answered === 0 && !cl.savedOnce;
+    if ((first && unsaved >= 5) || (unsaved >= 15 && Date.now() - (cl.lastSaveAt || 0) > 40000)) { cl.savedOnce = true; cloudSave(); }
   }
   function endGameForSave() {
     if (S.game && !S.gameCounted && (S.game.wavesCleared > 0 || S.session.answered > (S.cloud.base ? S.cloud.base.answered : 0))) { S.gameCounted = true; S.cloud.games++; }
@@ -347,6 +355,7 @@
     const secs = (performance.now() - S.shownAt) / 1000, fast = secs <= fastLimit(p);
     S.locked = true;
     S.session.record(p, ok);
+    saveSoon();
     if (ok) {
       const base = Math.round(W.answerEnergy(Math.max(1, S.game.wave)) * multiplier());
       const total = S.game.addMathEnergy(base);
@@ -685,7 +694,7 @@
       t.classTopic = topic; S.classTopic = { code: t.cloudCode, topic };
       if (!S.game) { S.session.topic = topic; S.band = Q.parseTopic(topic).band; }
       toast('Saved for class ' + t.cloudCode + ': ' + Q.topicLabel(topic, { short: true }));
-    } catch (err) { toast(err.server ? err.message : 'Could not reach the class server. Check the internet connection.'); }
+    } catch (err) { toast(err.server ? (/schema cache|md_set_topic/.test(err.message) ? 'Saving the class math is not switched on yet. The site owner needs to run the November database update.' : err.message) : 'Could not reach the class server. Check the internet connection.'); }
     finally { busy(btn, false); markTopicDirty(); }
   }
   const AUTO_REFRESH_EVERY = 45000, AUTO_REFRESH_FOR = 15 * 60000;
@@ -974,7 +983,6 @@
     $('t-class-csv').addEventListener('click', exportClassCSV);
     $('t-copy-student').addEventListener('click', () => copyText($('t-student-link').value, $('t-student-link'), 'Student link'));
     $('t-copy-teacher').addEventListener('click', () => copyText($('t-teacher-link').value, $('t-teacher-link'), 'Teacher link'));
-    $('t-switch').addEventListener('click', () => { S.teacher.pendingOpen = null; S.teacher.cloudCode = null; S.teacher.cloudPin = null; S.teacher.roster = []; S.teacher.classTopic = null; S.teacher.grade = null; $('t-open-code').value = ''; classError(''); renderClass(); });
     $('t-class-topic').addEventListener('change', markTopicDirty);
     $('t-topic-save').addEventListener('click', saveClassTopic);
     $('topic-sel').addEventListener('change', e => { S.session.topic = e.target.value; });
