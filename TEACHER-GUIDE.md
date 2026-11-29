@@ -1,6 +1,6 @@
 # Math Defenders Teacher Guide
 
-## Saving your class data
+## What gets saved
 
 To keep your class data, click **Download class report** on the teacher screen. It saves a spreadsheet (CSV file) to your computer that opens in Excel or Google Sheets. Math Defenders is a free math tower-defense game for grades K–6 at [mathdefenders.vercel.app](https://mathdefenders.vercel.app).
 
