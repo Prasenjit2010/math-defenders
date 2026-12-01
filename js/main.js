@@ -694,7 +694,7 @@
       t.classTopic = topic; S.classTopic = { code: t.cloudCode, topic };
       if (!S.game) { S.session.topic = topic; S.band = Q.parseTopic(topic).band; }
       toast('Saved for class ' + t.cloudCode + ': ' + Q.topicLabel(topic, { short: true }));
-    } catch (err) { toast(err.server ? (/schema cache|md_set_topic/.test(err.message) ? 'Saving the class math is not switched on yet. The site owner needs to run the November database update.' : err.message) : 'Could not reach the class server. Check the internet connection.'); }
+    } catch (err) { toast(err.server ? (/schema cache|md_set_topic/.test(err.message) ? 'Saving the class math is not switched on yet. The site owner needs to run the November database update.' : err.message) : 'Could not reach the class server. Check the internet connection, or try again in a minute.'); }
     finally { busy(btn, false); markTopicDirty(); }
   }
   const AUTO_REFRESH_EVERY = 45000, AUTO_REFRESH_FOR = 15 * 60000;
@@ -722,7 +722,7 @@
       if (fresh) { S.teacher.grade = null; S.teacher.classTopic = null; try { const tp = await C.classTopic(S.teacher.cloudCode); S.teacher.classTopic = Q.validTopic(tp) ? tp : null; } catch (e) { } renderClassMath(); }
       renderClass();
       return true;
-    } catch (err) { classError(err.server ? err.message : 'Could not reach the class server. Check the internet connection.'); return false; }
+    } catch (err) { classError(err.server ? err.message : 'Could not reach the class server. Check the internet connection, or try again in a minute.'); return false; }
     finally { if (btn) busy(btn, false); }
   }
   async function createClass() {
@@ -734,7 +734,7 @@
       S.teacher.classTopic = null; S.teacher.grade = S.band;
       renderClassMath(); renderClass();
       toast('Class ' + code + ' created. Next, choose the math for your class.');
-    } catch (err) { classError(err.server ? err.message : 'Could not reach the class server. Check the internet connection.'); }
+    } catch (err) { classError(err.server ? err.message : 'Could not reach the class server. Check the internet connection, or try again in a minute.'); }
     finally { busy(btn, false); }
   }
   async function removeStudent(btn) {

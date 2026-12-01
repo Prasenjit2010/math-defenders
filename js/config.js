@@ -5,6 +5,7 @@
 (function (MD) {
   MD.CLOUD_CONFIG = {
     url: 'https://ecudbxwgymaelovomnss.supabase.co',
+    proxy: '/db',   // on mathdefenders.vercel.app, go through the site's own address (vercel.json) so school filters that block supabase.co don't break saving
     key: 'sb_publishable_VR-qUNt7pFlTMk6McuYdfA_UElP6Pph'
   };
 })(globalThis.MD = globalThis.MD || {});

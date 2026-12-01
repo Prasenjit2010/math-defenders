@@ -34,6 +34,8 @@ A tabletop tower defense game for K–6 students. Solve math problems to earn en
 
 Each student sends a save about once a minute while answering (never more than once every 40 seconds), so 10,000 students playing at once make about 170 small requests per second. On a 2-core test machine with 10,000 students in 400 classes, the database handled about **5,000 saves per second** (4 ms each) and **12,500 joins per second**. On the live Supabase Free project, 500 students joining at the same instant all succeeded (slowest 8 seconds), and 500 simultaneous saves all succeeded (slowest 6 seconds). When the server is busy, the game retries after a random short wait so students don't all retry at the same instant. The game itself never waits on the server: play continues while saves happen in the background.
 
+**School networks:** many school web filters block `supabase.co` while allowing the game's own site. On mathdefenders.vercel.app, the game sends class traffic through its own address (`/db/...`), and `vercel.json` forwards it to Supabase. If that route fails, the game tries the direct Supabase address. On other hosts (such as the GitHub Pages copy) it uses the direct address only.
+
 On Supabase's **Free plan**, a project pauses after 7 days without activity (for example over a school break) and must be restored from the Supabase dashboard. The Pro plan ($25/month) never pauses.
 
 ## How to play

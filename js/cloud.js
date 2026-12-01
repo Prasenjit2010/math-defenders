@@ -7,7 +7,20 @@
   const CFG = MD.CLOUD_CONFIG || {};
   const URL_ = String(CFG.url || '').replace(/\/+$/, '');
   const KEY = String(CFG.key || '');
-  const enabled = () => !!(URL_ && KEY && window.fetch);
+  /* School networks often block supabase.co while allowing the game's own site. On the
+     game's Vercel site, requests go first through its own address (vercel.json forwards
+     /db/... to Supabase); if that fails, the direct Supabase address is tried. */
+  const BASES = (function () {
+    const out = [];
+    try {
+      const host = location.hostname || '';
+      if (CFG.proxy && /^https?:$/.test(location.protocol) && (/\.vercel\.app$/.test(host) || CFG.proxyAnyHost)) out.push(location.origin + String(CFG.proxy).replace(/\/+$/, ''));
+    } catch (e) { }
+    if (URL_) out.push(URL_);
+    return out;
+  })();
+  let good = 0;   // which address worked last
+  const enabled = () => !!(BASES.length && KEY && window.fetch);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   async function rpc(fn, args, opts) {
@@ -18,7 +31,7 @@
       let ctrl = null, timer = 0;
       try {
         if (window.AbortController && !opts.keepalive) { ctrl = new AbortController(); timer = setTimeout(() => ctrl.abort(), 9000); }
-        const res = await fetch(URL_ + '/rest/v1/rpc/' + fn, {
+        const res = await fetch(BASES[good] + '/rest/v1/rpc/' + fn, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
           body: JSON.stringify(args || {}),
@@ -36,7 +49,9 @@
         const err = new Error(msg); err.server = true; throw err;
       } catch (e) {
         clearTimeout(timer);
-        if (e.server || opts.keepalive || attempt >= 2) throw e;
+        if (e.server) throw e;
+        if (BASES.length > 1) { good = (good + 1) % BASES.length; if (attempt === 0) { lastErr = e; continue; } }   // blocked or down: try the other address right away
+        if (opts.keepalive || attempt >= 2) throw e;
         lastErr = e; await sleep(600 + Math.random() * 1800 * (attempt + 1));
       }
     }
