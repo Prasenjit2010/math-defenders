@@ -180,6 +180,46 @@
     cloudSave();
   }
 
+  /* ================= Anonymous play counters (see supabase/update-2026-12-stats.sql) ================= */
+  /* Counts games, answers and waves for the public Impact page (stats.html). Sends no nickname, class
+     code or anything about the player: only the grade and a random ticket made fresh for each game,
+     kept in memory and never saved on the device. A game counts once it has its first answer or wave. */
+  const trackOn = () => !!(C && C.trackable && C.trackable()) && !S.trackOff;
+  function newTicket() {
+    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) { }
+    const b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function trackNewGame() {
+    trackFlush(true);
+    let t = null; try { t = newTicket(); } catch (e) { }
+    S.track = t ? { t, grade: (Q.parseTopic(S.session.topic) || { band: S.band }).band, ans: 0, cor: 0, waves: 0, last: 0, sending: false } : null;
+  }
+  function trackCount(ans, ok, wave) {
+    const k = S.track; if (!k) return;
+    if (ans) { k.ans++; if (ok) k.cor++; }
+    if (wave) k.waves++;
+    trackFlush(false);
+  }
+  /* First report at the first answer, then about every 30 answers or 5 waves (at most every 45 s),
+     plus game end, quit and leaving the page. */
+  function trackFlush(force, keepalive) {
+    const k = S.track;
+    if (!k || !trackOn() || (!k.ans && !k.waves)) return;
+    if (k.sending && !keepalive) return;
+    if (!force && !keepalive && k.last && (Date.now() - k.last < 45000 || (k.ans < 30 && k.waves < 5))) return;
+    const a = Math.min(k.ans, 60), c = Math.min(k.cor, a), w = Math.min(k.waves, 20);
+    k.ans -= a; k.cor -= c; k.waves -= w; k.last = Date.now();
+    const sent = C.track({ p_ticket: k.t, p_grade: k.grade, p_answers: a, p_correct: c, p_waves: w }, !!keepalive);
+    if (keepalive) { sent.catch(() => { }); return; }
+    k.sending = true;
+    sent.catch(e => {
+      if (e && e.server) S.trackOff = true;            // counters not set up on the server: stop trying
+      else { k.ans += a; k.cor += c; k.waves += w; }   // network hiccup: send these with the next report
+    }).then(() => { k.sending = false; });
+  }
+
   /* ================= Start screen ================= */
   function setupStart() {
     renderBand();
@@ -268,13 +308,14 @@
   function startGame(startWave) {
     if (S.game && !S.ended) endGameForSave();
     S.gameCounted = false;
+    trackNewGame();
     if (startWave) S.startWave = startWave;
     S.game = new MD.Engine({ mapId: S.mapId, startWave: S.startWave });
     S.paused = false; S.speed = 1; S.ended = false; S.locked = false; S.jamUntil = 0; S.fast = 0;
     S.ui.selectedPad = -1; S.ui.hoverPad = -1; S.ui.rangeFor = null; S.ui.castleHurt = 0; S.ui.showArrow = true;
     S.hud = {};
     if (S.startWave > 20) S.milestoneShown = true;
-    $('btn-speed').textContent = '1× Speed';
+    $('btn-speed').innerHTML = '1×<span class="sl"> Speed</span>';
     $('intro').hidden = S.startWave > 1;
     $('mb-jam').hidden = true;
     closeMenus(); show('game'); fit(); nextProblem();
@@ -301,7 +342,7 @@
     $('res-title').classList.toggle('win', won);
     $('res-sub').textContent = (won ? S.nick + ' held all 100 waves. Incredible.' : S.nick + ' reached wave ' + g.wave + ' (' + W.eraFor(Math.max(1, g.wave)).name + ').')
       + (S.cloud.player ? ' Progress saved to class ' + S.cloud.code + '.' : '');
-    endGameForSave();
+    endGameForSave(); trackFlush(true);
     $('res-grid').innerHTML = [['Waves cleared', g.wavesCleared + '/100'], ['Math accuracy', acc === null ? '—' : Math.round(acc * 100) + '%'], ['Problems solved', ss.correct], ['Best streak', ss.bestStreak]]
       .map(r => '<div class="stat-tile"><span class="eyebrow">' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
     const ri = rankIndex(S.elo);
@@ -313,6 +354,7 @@
 
   function backToStart() {
     if (S.game) endGameForSave();
+    trackFlush(true); S.track = null;
     ['modal-pause', 'modal-results', 'modal-milestone', 'modal-teacher'].forEach(closeModal);
     S.game = null; S.paused = false; setTeacherBtn(false);
     show('start');
@@ -329,7 +371,7 @@
     eq.classList.toggle('long', p.text.length > 18 && p.text.length <= 34);
     eq.classList.toggle('xlong', p.text.length > 34);
     eq.classList.remove('pop'); void eq.offsetWidth; eq.classList.add('pop');
-    $('mb-topic').textContent = p.catName + ' · ' + Q.bandById(p.band).name;
+    $('mb-topic').textContent = p.catName + ' · ' + Q.bandById(p.band).name.replace(/ /g, '\u00a0').replace('–', '\u2060–\u2060');   // keep "Grades K–1" on one line
     $('mb-practice').hidden = !p.practice;
     const longest = Math.max(...p.choices.map(ch => String(ch).length));
     $('mb-answers').classList.toggle('long', longest > 6 && longest <= 9);
@@ -355,7 +397,7 @@
     const secs = (performance.now() - S.shownAt) / 1000, fast = secs <= fastLimit(p);
     S.locked = true;
     S.session.record(p, ok);
-    saveSoon();
+    saveSoon(); trackCount(true, ok, false);
     if (ok) {
       const base = Math.round(W.answerEnergy(Math.max(1, S.game.wave)) * multiplier());
       const total = S.game.addMathEnergy(base);
@@ -500,11 +542,11 @@
     const ri = rankIndex(S.elo);
     if (S.hud.rank !== ri) { S.hud.rank = ri; $('hud-badge').innerHTML = badgeSVG(ri); $('pill-elo').title = 'Session rating · ' + RANKS[ri].name; }
     const wb = $('btn-wave'), can = g.canCallWave();
-    let label;
+    let label; const narrow = window.innerWidth <= 420;   // small phones get shorter button words
     if (g.state === 'ready') label = 'Start Wave ' + (g.wave + 1);
     else if (g.wave >= g.totalWaves) label = 'Final wave';
-    else if (!can) label = 'Wave ' + g.wave + ' incoming';
-    else { const b = g.earlyBonus(); label = 'Next wave' + (b ? ' +' + fmt(b) : '') + (g.nextWaveTimer !== null ? ' · ' + Math.ceil(g.nextWaveTimer) + 's' : ''); }
+    else if (!can) label = narrow ? 'Wave ' + g.wave : 'Wave ' + g.wave + ' incoming';
+    else { const b = g.earlyBonus(); label = (narrow ? 'Next' : 'Next wave') + (b ? ' +' + fmt(b) : '') + (g.nextWaveTimer !== null ? ' · ' + Math.ceil(g.nextWaveTimer) + 's' : ''); }
     setText('btn-wave', label);
     if (S.hud.can !== can) { S.hud.can = can; wb.disabled = !can; }
     wb.classList.toggle('ready', g.state === 'ready' && g.towers.length > 0);
@@ -535,6 +577,7 @@
           addElo(Math.round((3 + n * 0.12) * (acc !== null && acc >= 0.85 ? 1.5 : 1)));
           if (n === 20 && !S.milestoneShown) { S.milestoneShown = true; setTimeout(showMilestone, 900); }
           if (n === 1 || n % 3 === 0) cloudSave();   // first save early so teachers see the student, then every 3 waves
+          trackCount(false, false, true);
           break;
         }
         case 'leak': S.ui.castleHurt = 1; bump('pill-hearts', 'hurt'); Sound.play('leak'); addElo(-e.data); break;
@@ -945,7 +988,7 @@
       startGame();
       if (hello) setTimeout(() => toast(hello), 50);
     });
-    window.addEventListener('pagehide', () => { if (S.cloud.player) cloudSave({ keepalive: true }); });
+    window.addEventListener('pagehide', () => { if (S.cloud.player) cloudSave({ keepalive: true }); trackFlush(true, true); });
     $('btn-almanac-start').addEventListener('click', openAlmanac);
     $('btn-almanac').addEventListener('click', openAlmanac);
     $('alm-close').addEventListener('click', closeAlmanac);
@@ -957,7 +1000,7 @@
     $('game').addEventListener('mouseleave', () => { S.ui.hoverPad = -1; });
     $('stage').addEventListener('click', e => { if (e.target === $('stage')) closeMenus(); });
     $('btn-wave').addEventListener('click', () => { if (S.game && !S.paused && S.game.callWave()) closeMenus(); });
-    $('btn-speed').addEventListener('click', () => { S.speed = S.speed === 3 ? 1 : S.speed + 1; $('btn-speed').textContent = S.speed + '× Speed'; });
+    $('btn-speed').addEventListener('click', () => { S.speed = S.speed === 3 ? 1 : S.speed + 1; $('btn-speed').innerHTML = S.speed + '×<span class="sl"> Speed</span>'; });
     $('btn-pause').addEventListener('click', openPause);
     $('pause-resume').addEventListener('click', resume);
     $('pause-restart').addEventListener('click', () => { closeModal('modal-pause'); startGame(); });
@@ -1018,7 +1061,10 @@
       else if ((e.key === 'f' || e.key === 'F') && !anyModal()) $('btn-speed').click();
       else if ((e.key === 'p' || e.key === 'P') && !anyModal()) openPause();
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && S.game && !S.ended && S.game.state === 'playing' && !anyModal()) openPause(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) trackFlush(true, true);   // phones often close a tab without "pagehide"
+      if (document.hidden && S.game && !S.ended && S.game.state === 'playing' && !anyModal()) openPause();
+    });
     if (window.ResizeObserver) new ResizeObserver(() => { if (S.game) fit(); }).observe($('stage'));
     else window.addEventListener('resize', () => { if (S.game) fit(); });
   }
