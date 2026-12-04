@@ -7,6 +7,10 @@
 <meta name="description" content="A clockwork tabletop tower defense game powered by math.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23D4A72C' stroke='%231E293B' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='15' fill='%23F4EBDD' stroke='%231E293B' stroke-width='4'/%3E%3Cpath d='M32 22v11l7 5' stroke='%231E293B' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<script>
+/* Visit counts: Vercel Web Analytics, only on the Vercel site. No cookies; the game stores nothing in the browser. */
+(function () { if (!/\.vercel\.app$/.test(location.hostname)) return; window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; var el = document.createElement('script'); el.defer = true; el.src = '/_vercel/insights/script.js'; document.head.appendChild(el); })();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -81,7 +85,7 @@
     <div class="hud">
       <div class="hud-l">
         <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
-        <div class="pill pill-wave">Wave <b id="hud-wave">0</b><span class="dim">/100</span></div>
+        <div class="pill pill-wave"><span class="wl">Wave </span><b id="hud-wave">0</b><span class="dim">/100</span></div>
         <div class="era" id="hud-era">Foundations</div>
       </div>
       <div class="hud-m">
@@ -91,7 +95,7 @@
       </div>
       <div class="hud-r">
         <button id="btn-wave" class="btn btn-felt btn-sm" type="button">Start Wave 1</button>
-        <button id="btn-speed" class="btn btn-paper btn-sm speed" type="button">1× Speed</button>
+        <button id="btn-speed" class="btn btn-paper btn-sm speed" type="button">1×<span class="sl"> Speed</span></button>
         <button id="btn-almanac" class="icon-btn" type="button" aria-label="Tower Almanac"><svg><use href="#i-book"/></svg></button>
         <button id="btn-teacher" class="btn btn-brass btn-sm" type="button" aria-pressed="false">Teacher</button>
       </div>

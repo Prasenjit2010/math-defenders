@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Defenders Impact</title>
+<meta name="description" content="Live, anonymous play counts for Math Defenders, a free K–6 math tower defense game.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23D4A72C' stroke='%231E293B' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='15' fill='%23F4EBDD' stroke='%231E293B' stroke-width='4'/%3E%3Cpath d='M32 22v11l7 5' stroke='%231E293B' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+/* Visit counts: Vercel Web Analytics, only on the Vercel site. No cookies; the game stores nothing in the browser. */
+(function () { if (!/\.vercel\.app$/.test(location.hostname)) return; window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; var el = document.createElement('script'); el.defer = true; el.src = '/_vercel/insights/script.js'; document.head.appendChild(el); })();
+</script>
+<style>
+/* Same table-top look as the game: walnut table, kraft-paper cards with brass rivets. System fonts only. */
+:root {
+  --ink: #1E293B; --slate: #475569; --walnut: #5B3A21; --walnut-d: #432A17; --walnut-l: #7A5234;
+  --kraft: #EFE1C6; --kraft-d: #DCC7A1; --paper: #F8F1E4; --brass: #D4A72C; --brass-d: #8A6A12; --brass-l: #F5D77A;
+  --felt: #3F7D4E; --felt-d: #2C5B38; --red: #DC2626;
+  --f-display: Rockwell, "Rockwell Nova", "Roboto Slab", "Bookman Old Style", "Bookman", Georgia, serif;
+  --f-body: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink); font: 600 16px/1.5 var(--f-body);
+  background-color: var(--walnut);
+  background-image:
+    repeating-linear-gradient(92deg, rgba(0,0,0,0) 0 22px, rgba(0,0,0,.07) 22px 24px, rgba(0,0,0,0) 24px 61px, rgba(255,255,255,.04) 61px 63px),
+    repeating-linear-gradient(88deg, rgba(0,0,0,0) 0 140px, rgba(0,0,0,.08) 140px 150px),
+    linear-gradient(180deg, var(--walnut-l), var(--walnut) 40%, var(--walnut-d));
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.card {
+  position: relative; border: 3px solid var(--ink); border-radius: 16px; padding: 22px 24px;
+  background:
+    radial-gradient(circle at 12px 12px, var(--brass-l) 0 3px, var(--brass-d) 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, var(--brass-l) 0 3px, var(--brass-d) 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at 12px calc(100% - 12px), var(--brass-l) 0 3px, var(--brass-d) 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), var(--brass-l) 0 3px, var(--brass-d) 3.5px 4.5px, transparent 5px),
+    var(--kraft);
+  box-shadow: 0 6px 0 var(--ink), 0 14px 30px rgba(0,0,0,.35);
+  margin-bottom: 26px;
+}
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
+.logo { margin: 0; font-family: var(--f-display); font-weight: 900; line-height: .92; color: var(--paper); }
+.logo .l1 { display: block; font-size: clamp(1.4rem, 4vw, 2rem); letter-spacing: .05em; color: var(--brass-l); }
+.logo .l2 { display: block; font-size: clamp(2.4rem, 8vw, 3.8rem); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 5px 0 var(--ink); }
+.sub { margin: 10px 0 0; color: var(--kraft); font-weight: 700; max-width: 34em; text-wrap: pretty; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 3px solid var(--ink); border-radius: 12px;
+  font: 800 .95rem var(--f-body); color: var(--ink); text-decoration: none; background: var(--brass);
+  box-shadow: 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s;
+}
+.btn.alt { background: var(--paper); }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--ink); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--brass-l); outline-offset: 3px; }
+
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .12em; color: var(--slate); font-weight: 800; }
+h2 { margin: 0 0 4px; font: 900 1.35rem/1.2 var(--f-display); text-wrap: balance; }
+.lede { margin: 0 0 16px; color: var(--slate); font-weight: 600; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.tiles.small { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
+.tile .eyebrow { display: block; line-height: 1.3; }
+.tile { min-width: 0; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 14px 14px; box-shadow: 0 3px 0 var(--ink); }
+.tile b { display: block; margin-top: 2px; font: 900 clamp(1.6rem, 4.4vw, 2.5rem)/1.05 var(--f-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tiles.small .tile b { font-size: clamp(1.3rem, 3.4vw, 1.8rem); }
+.tile .note { display: block; margin-top: 4px; font-size: .82rem; color: var(--slate); font-weight: 700; }
+.tile.hero { background: var(--brass-l); }
+.status { margin: 14px 0 0; font-size: .85rem; color: var(--slate); font-weight: 700; display: flex; align-items: flex-start; gap: 8px; }
+.dot { width: 10px; height: 10px; margin-top: .38em; border-radius: 50%; background: var(--felt); border: 2px solid var(--ink); flex: none; }
+.dot.off { background: var(--kraft-d); }
+.err { color: var(--red); }
+
+.chart { min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart-note { margin: 8px 0 0; font-size: .85rem; color: var(--slate); font-weight: 700; }
+.grades { display: grid; gap: 10px; }
+.grow { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.grow .gname { font-family: var(--f-display); font-weight: 900; }
+.track { height: 22px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.fill { height: 100%; background: var(--felt); border-right: 2px solid var(--ink); }
+.fill.zero { border-right: 0; }
+.gnum { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 7.5em; text-align: right; font-size: .92rem; }
+.gnum small { display: block; color: var(--slate); font-weight: 700; }
+
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+.how h3 { margin: 0 0 6px; font: 900 1.02rem var(--f-display); }
+.how ul { margin: 0; padding-left: 1.15em; }
+.how li { margin: 0 0 6px; max-width: 60ch; }
+code { font: 700 .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--paper); border: 1px solid var(--kraft-d); border-radius: 5px; padding: 0 4px; overflow-wrap: anywhere; }
+footer { color: var(--kraft); font-size: .85rem; text-align: center; font-weight: 700; }
+footer a { color: var(--brass-l); }
+
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .how { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 18px 16px; }
+}
+@media (max-width: 520px) {
+  .tiles.small { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tiles.small .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l n" "s n"; align-items: center; column-gap: 12px; padding: 10px 14px; }
+  .tiles.small .tile .eyebrow { grid-area: l; }
+  .tiles.small .tile .note { grid-area: s; margin-top: 0; }
+  .tiles.small .tile b { grid-area: n; margin: 0; }
+}
+@media (max-width: 420px) {
+  .grow { grid-template-columns: 4.6em minmax(0, 1fr); }
+  .gnum { grid-column: 2; text-align: left; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1 class="logo"><span class="l1">Math Defenders</span><span class="l2">Impact</span></h1>
+      <p class="sub">Live counts from the game's own database. Every number here is a real game, problem or wave. Nothing about who played is ever recorded.</p>
+    </div>
+    <nav class="links" aria-label="Links">
+      <a class="btn" href="./">Play the game</a>
+      <a class="btn alt" href="https://github.com/prasenjit2010/math-defenders" rel="noopener">Source code</a>
+    </nav>
+  </header>
+
+  <section class="card" aria-labelledby="h-totals">
+    <span class="eyebrow" id="since-line">All-time totals</span>
+    <h2 id="h-totals">Kids playing math</h2>
+    <p class="lede">Counted from the day the counters were turned on. Games played before that aren't included, so the real totals are higher.</p>
+    <div class="tiles">
+      <div class="tile hero"><span class="eyebrow">Games played</span><b id="n-games">…</b><span class="note">counted at the first answer</span></div>
+      <div class="tile"><span class="eyebrow">Problems answered</span><b id="n-answers">…</b><span class="note" id="n-per-game">&nbsp;</span></div>
+      <div class="tile"><span class="eyebrow">Answered correctly</span><b id="n-correct">…</b><span class="note" id="n-acc">&nbsp;</span></div>
+      <div class="tile"><span class="eyebrow">Waves defended</span><b id="n-waves">…</b><span class="note">enemy waves cleared</span></div>
+    </div>
+    <div class="tiles small">
+      <div class="tile"><span class="eyebrow">Teacher classes</span><b id="n-classes">…</b><span class="note">with students who played</span></div>
+      <div class="tile"><span class="eyebrow">Students in classes</span><b id="n-students">…</b><span class="note">nicknames only, no accounts</span></div>
+      <div class="tile"><span class="eyebrow">Days with play</span><b id="n-days">…</b><span class="note" id="n-since">&nbsp;</span></div>
+    </div>
+    <p class="status" role="status" aria-live="polite"><span class="dot off" id="dot"></span><span id="status">Loading live numbers…</span></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-daily">
+    <span class="eyebrow">Day by day</span>
+    <h2 id="h-daily">Games played each day</h2>
+    <p class="lede">Arkansas time (Central). Busy days usually mean a class or an event played together.</p>
+    <div class="chart" id="chart"><p class="chart-note">Loading…</p></div>
+    <p class="chart-note" id="chart-note"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-grades">
+    <span class="eyebrow">By grade</span>
+    <h2 id="h-grades">Which math was played</h2>
+    <p class="lede">The grade picked on the start screen (or by the teacher for the class). Math follows Arkansas standards in Eureka Math² order.</p>
+    <div class="grades" id="grades"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-how">
+    <span class="eyebrow">How it's counted</span>
+    <h2 id="h-how">Private by design, hard to fake</h2>
+    <div class="how">
+      <div>
+        <h3>What is recorded</h3>
+        <ul>
+          <li>Per day and per grade: games, problems answered, correct answers and waves cleared. That's all.</li>
+          <li>No names, nicknames, class codes, emails, accounts, IP addresses, cookies or device details.</li>
+          <li>While a game runs it carries a random one-time ticket so the server can check its counts. A new ticket is made for every game, never saved on the device, and deleted after 2 days.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Why the numbers can be trusted</h3>
+        <ul>
+          <li>The database only accepts counts through one checked function. It can't be edited from the web.</li>
+          <li>Counts that aren't believable are trimmed: no single game can count more than 90 problems or 10 waves a minute, and correct answers never exceed problems answered.</li>
+          <li>At most 300 new games a minute are counted across the whole site, and copies running on a developer's own computer aren't counted.</li>
+          <li>The code is public: see <code>supabase/update-2026-12-stats.sql</code> on GitHub.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Math Defenders is free for every classroom · Built by Prasenjit Panigrahi · <a href="./">mathdefenders.vercel.app</a></footer>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/cloud.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const n = v => Number(v || 0).toLocaleString('en-US');
+  const GRADES = [['k1', 'K–1'], ['g2', 'Grade 2'], ['g3', 'Grade 3'], ['g4', 'Grade 4'], ['g5', 'Grade 5'], ['g6', 'Grade 6']];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const parseDay = s => { const p = String(s).split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
+  const dayKey = d => d.toISOString().slice(0, 10);
+  const nice = (d, year) => MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + (year ? ', ' + d.getUTCFullYear() : '');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function chicagoToday() {
+    try {
+      const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' });
+      return parseDay(f.format(new Date()));
+    } catch (e) { return parseDay(new Date().toISOString().slice(0, 10)); }
+  }
+
+  function render(s) {
+    const games = +s.games || 0, answers = +s.answers || 0, correct = +s.correct || 0;
+    $('n-games').textContent = n(games);
+    $('n-answers').textContent = n(answers);
+    $('n-correct').textContent = n(correct);
+    $('n-waves').textContent = n(s.waves);
+    $('n-classes').textContent = n(s.classes);
+    $('n-students').textContent = n(s.class_students);
+    $('n-days').textContent = n(s.days_active);
+    $('n-per-game').textContent = games ? 'about ' + Math.round(answers / games) + ' per game' : ' ';
+    $('n-acc').textContent = answers ? Math.round(100 * correct / answers) + '% accuracy' : ' ';
+    const since = s.since ? parseDay(s.since) : null;
+    $('n-since').textContent = since ? 'since ' + nice(since, true) : 'starts with the first game';
+    $('since-line').textContent = since ? 'All-time totals · counting since ' + nice(since, true) : 'All-time totals';
+    last = s; renderChart(s.daily || [], since);
+    renderGrades(s.by_grade || {});
+  }
+
+  function renderChart(daily, since) {
+    const today = chicagoToday(), map = {};
+    daily.forEach(d => { map[d.day] = d; });
+    const box = $('chart'), W = Math.max(260, Math.round(box.clientWidth || 900));
+    const span = W < 520 ? 29 : W < 760 ? 59 : 119;   // phones show the last 30 days
+    let start = !since ? today : since > new Date(today - span * 864e5) ? since : new Date(today - span * 864e5);
+    if ((today - start) / 864e5 < 13) start = new Date(today - 13 * 864e5);   // show at least two weeks
+    const days = [];
+    for (let t = +start; t <= +today; t += 864e5) { const d = new Date(t), k = dayKey(d); days.push({ d, k, g: map[k] ? +map[k].games : 0, a: map[k] ? +map[k].answers : 0 }); }
+    const max = Math.max(1, ...days.map(x => x.g));
+    const H = W < 520 ? 210 : 260, L = 46, R = 10, T = 14, B = 34, iw = W - L - R, ih = H - T - B, bw = iw / days.length;
+    const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.max(4, Math.ceil(max / step) * step), ticks = [0, top / 2, top];
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Bar chart of games played per day">';
+    ticks.forEach(v => { const y = T + ih - ih * v / top; svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#DCC7A1" stroke-width="1.5"/><text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" font-weight="700" fill="#475569">' + n(v) + '</text>'; });
+    days.forEach((x, i) => {
+      const h = ih * x.g / top, bx = L + i * bw + bw * 0.14, w = Math.max(1, bw * 0.72);
+      if (x.g) svg += '<rect x="' + bx.toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + Math.min(3, w / 3).toFixed(1) + '" fill="#3F7D4E" stroke="#1E293B" stroke-width="1.5"><title>' + esc(nice(x.d, true) + ': ' + n(x.g) + ' games, ' + n(x.a) + ' problems') + '</title></rect>';
+    });
+    const every = Math.max(1, Math.ceil(days.length / Math.max(3, Math.floor(iw / 95))));
+    days.forEach((x, i) => { if (i % every === 0 || (i === days.length - 1 && i % every >= every * 0.75)) svg += '<text x="' + (i === days.length - 1 ? W - R : L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="' + (i === days.length - 1 ? 'end' : 'middle') + '" font-size="12" font-weight="700" fill="#475569">' + nice(x.d) + '</text>'; });
+    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (T + ih) + '" y2="' + (T + ih) + '" stroke="#1E293B" stroke-width="2"/></svg>';
+    box.innerHTML = svg;
+    const best = daily.reduce((a, b) => (+b.games > +a.games ? b : a), { games: 0 });
+    $('chart-note').textContent = best.day && +best.games ? 'Busiest day: ' + nice(parseDay(best.day), true) + ' with ' + n(best.games) + ' games. Hover or tap a bar for its numbers.' : 'No games yet. The first game played will show up here.';
+  }
+
+  function renderGrades(by) {
+    const max = Math.max(1, ...GRADES.map(g => +(by[g[0]] || {}).games || 0));
+    $('grades').innerHTML = GRADES.map(g => {
+      const r = by[g[0]] || {}, games = +r.games || 0, pct = (100 * games / max).toFixed(1);
+      return '<div class="grow"><span class="gname">' + g[1] + '</span><div class="track" aria-hidden="true"><div class="fill' + (games ? '' : ' zero') + '" style="width:' + pct + '%"></div></div><span class="gnum">' + n(games) + ' games<small>' + n(r.answers) + ' problems</small></span></div>';
+    }).join('');
+  }
+
+  let loaded = false, last = null, rw = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(rw); rw = setTimeout(() => { if (last) renderChart(last.daily || [], last.since ? parseDay(last.since) : null); }, 150);
+  });
+  async function load() {
+    const status = $('status'), dot = $('dot');
+    if (!window.MD || !MD.Cloud || !MD.Cloud.enabled()) { status.textContent = 'The live counter is not connected on this copy of the game.'; return; }
+    try {
+      const s = await MD.Cloud.publicStats();
+      if (!s || typeof s !== 'object') throw new Error('empty');
+      render(s); loaded = true;
+      dot.classList.remove('off');
+      const t = s.as_of ? new Date(s.as_of) : new Date();
+      status.classList.remove('err');
+      status.textContent = 'Live · updated ' + t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' · refreshes every minute';
+    } catch (e) {
+      dot.classList.add('off');
+      status.classList.add('err');
+      status.textContent = loaded ? 'Could not refresh just now. Showing the last numbers.' : 'Could not load the live numbers right now. Try again in a minute.';
+    }
+  }
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+})();
+</script>
+</body>
+</html>
