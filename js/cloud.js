@@ -59,6 +59,11 @@
   }
 
   const cleanCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  /* Play counters skip copies running on the developer's own computer (localhost), so testing
+     doesn't add to the public totals. A double-clicked index.html still counts. */
+  const trackable = (function () {
+    try { return !!CFG.trackLocal || !/^(localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1\])$/.test(location.hostname || ''); } catch (e) { return true; }
+  })();
 
   MD.Cloud = {
     enabled,
@@ -70,6 +75,10 @@
     report: (code, pin) => rpc('md_report', { p_code: cleanCode(code), p_pin: pin }),
     removePlayer: (code, pin, id) => rpc('md_remove_player', { p_code: cleanCode(code), p_pin: pin, p_id: id }),
     classTopic: code => rpc('md_class_topic', { p_code: cleanCode(code) }),
-    setTopic: (code, pin, topic) => rpc('md_set_topic', { p_code: cleanCode(code), p_pin: pin, p_topic: topic })
+    setTopic: (code, pin, topic) => rpc('md_set_topic', { p_code: cleanCode(code), p_pin: pin, p_topic: topic }),
+    // Anonymous play counters for the public Impact page (supabase/update-2026-12-stats.sql).
+    trackable: () => trackable && enabled(),
+    track: (t, keepalive) => rpc('md_track', t, { keepalive }),
+    publicStats: () => rpc('md_public_stats', {})
   };
 })(globalThis.MD = globalThis.MD || {});
