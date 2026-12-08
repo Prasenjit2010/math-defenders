@@ -1,8 +1,23 @@
 # Math Defenders: Clockwork & Cardboard Edition
 
+[![Games played](https://img.shields.io/endpoint?url=https%3A%2F%2Fmathdefenders.vercel.app%2Fapi%2Fbadge%3Fm%3Dgames)](https://mathdefenders.vercel.app/stats.html) [![Math problems answered](https://img.shields.io/endpoint?url=https%3A%2F%2Fmathdefenders.vercel.app%2Fapi%2Fbadge%3Fm%3Danswers)](https://mathdefenders.vercel.app/stats.html) [![Visitors](https://img.shields.io/endpoint?url=https%3A%2F%2Fmathdefenders.vercel.app%2Fapi%2Fvisits%3Fbadge%3Dvisitors)](https://mathdefenders.vercel.app/stats.html)
+
 A tabletop tower defense game for K–6 students. Solve math problems to earn energy, then build and evolve brass-and-wood towers that guard a felt path across a cardboard board. There are 108 tower evolutions, 73 math topics in six grade levels (K–1, 2, 3, 4, 5 and 6) and a 100-wave campaign.
 
 **Play online: https://mathdefenders.vercel.app** (hosted free on Vercel; it updates automatically when files change on GitHub). A backup copy runs at https://prasenjit2010.github.io/math-defenders/. Or double-click `index.html`. It needs no install. With no internet connection it runs session-only.
+
+## Impact: live, anonymous play counts
+
+**https://mathdefenders.vercel.app/stats.html** shows live all-time totals straight from the game's database: games played, math problems answered, answers correct, waves defended, teacher classes, plus a day-by-day chart and a split by grade. The badges at the top of this page read the same numbers (through `api/badge.js`, refreshed every 5 minutes).
+
+- **What's recorded:** per day and per grade, the number of games, problems answered, correct answers and waves cleared. Nothing about who played: no names, nicknames, class codes, emails, accounts, IP addresses, cookies or device details.
+- **How a game is counted:** a game counts once it has its first answer. While it runs, the game sends its counts with a random one-time ticket (about every 30 answers, and at game end or when the page closes). The ticket is made fresh for each game, kept only in memory, and deleted from the server after 2 days.
+- **Hard to inflate:** the database only takes counts through one function, `md_track`, which trims anything unbelievable. No single game can count more than 90 problems or 10 waves a minute, correct answers never exceed problems answered, a ticket stops counting after 8 hours, and at most 300 new games a minute are counted across the whole site. Copies running on `localhost` aren't counted, so testing doesn't add to the totals.
+- **Counting started December 3, 2026.** Games played before that weren't recorded, so the real totals are higher.
+- **Visitors:** the Vercel site uses Vercel Web Analytics (no cookies; one device counts once per day), switched on December 6, 2026. The Impact page shows its visitors, page views, visitors per day, devices and operating systems (including the Chromebook share). `api/visits.js` reads them from Vercel's Web Analytics API with a private token kept in the Vercel project's environment variables (`VERCEL_ANALYTICS_TOKEN`), never in the code or the page, and caches the result for 10 minutes.
+- **Visitor history that never expires:** Vercel's free plan only keeps 30 days, so twice a day the Supabase database fetches `/api/visits?snapshot=1` from the game's own site (with the built-in `pg_net` and `pg_cron` extensions) and saves the daily visitors, page views and device / operating-system split in `md_visits_daily`. The Impact page merges that saved history with the live numbers. Because the database only reads from the game's own site, nobody can feed it numbers. See `supabase/update-2026-12-visits.sql`.
+- **Staying awake:** a free daily Vercel cron job (`vercel.json`) loads `/api/badge`, which reads the database, so the free Supabase project never pauses for inactivity on quiet days.
+- Code: `supabase/update-2026-12-stats.sql`, the tracker at the bottom of the class-saving section of `js/main.js`, and `stats.html`.
 
 ## Saving progress with a class code (optional)
 
@@ -14,17 +29,17 @@ A tabletop tower defense game for K–6 students. Solve math problems to earn en
 - Class codes never use O, I, 0 or 1, so they can't be confused with each other. If a student types one of those, the game tells them.
 - The nickname's rating, best wave, games played, accuracy by topic and weakest facts are saved to the class on Supabase. Saves go out after the first 5 answers, every 15 answers after that (at most every 40 seconds), after the first wave and every 3 waves, at game end, on quit and when the tab closes. Each save carries only what changed since the last one.
 - Without a class code, or when the server can't be reached, the game plays session-only exactly as before.
-- Nothing is ever stored in the browser: no `localStorage`, `sessionStorage`, cookies or IndexedDB. The game loads no fonts, libraries or images from the internet.
+- The game never stores anything in the browser: no `localStorage`, `sessionStorage`, cookies or IndexedDB. It loads no fonts, libraries or images from the internet. (On mathdefenders.vercel.app, Vercel's cookieless visit counter loads from the same site.)
 
 ### Setting up the class server
 
-1. Create a Supabase project, open **SQL Editor**, paste in `supabase/schema.sql` and run it, then `supabase/update-2026-11-class-math.sql`.
+1. Create a Supabase project, open **SQL Editor**, paste in `supabase/schema.sql` and run it, then `supabase/update-2026-11-class-math.sql`, then `supabase/update-2026-12-stats.sql` (the anonymous play counters), then `supabase/update-2026-12-visits.sql` (saved visitor history).
 2. Copy the project URL and the **publishable** key into `js/config.js`. This copy is already connected to the `math-defenders` project.
 3. Leave `url` empty in `js/config.js` to turn class saving off completely.
 
 ### How it's protected
 
-- Both tables have Row Level Security on with no policies, so the public key can't read or change them directly. The game can only call eight database functions, and each one checks its inputs.
+- Every table has Row Level Security on with no policies, so the public key can't read or change them directly. The game can only call nine database functions, and each one checks its inputs.
 - The class PIN is stored as a bcrypt hash. Ten wrong PINs lock the class for 15 minutes.
 - Saves are clamped to sensible values: a rating can move at most 400 points per save, and "correct" can never exceed "answered".
 - Each class holds up to 200 students, and at most 60 classes can be created per minute across the whole server.
@@ -162,6 +177,11 @@ js/config.js      Supabase project URL and publishable key (empty = offline)
 js/cloud.js       class saving: fetch calls to the database functions, retries
 supabase/schema.sql  tables, security and functions for class saving
 supabase/update-2026-11-class-math.sql  adds the class math picked by the teacher
+supabase/update-2026-12-stats.sql  anonymous play counters for the Impact page
+supabase/update-2026-12-visits.sql  saves Vercel's visitor numbers daily so they never expire
+stats.html        public Impact page: live totals, daily chart, grades
+api/badge.js      live numbers for the README badges (Vercel function)
+api/visits.js     visitor numbers from Vercel Web Analytics for the Impact page (Vercel function)
 js/towers.js      drawing helpers, 12 chassis, 108 evolutions, stats, tower art
 js/questions.js   73 topic generators by grade and module, distractors, session mastery tracking
 js/waves.js       9 enemy types, 100-wave campaign, milestones, enemy art
